@@ -1,0 +1,37 @@
+name: Floor Map
+version: "1.1.0"
+slug: floor_map
+description: A 3D night-time floor map of the house with a ring over every device. Tap a ring to control it.
+url: https://github.com/mpoppell/ha-floor-map
+arch:
+  - amd64
+  - aarch64
+startup: application
+boot: auto
+init: false
+ingress: true
+ingress_port: 8099
+panel_icon: mdi:floor-plan
+panel_title: Floor map
+options:
+  devices: []
+schema:
+  devices:
+    - entity: str
+      name: str?
+      kind: list(light|grow|ac|dyson|tv|screen|speaker|plug|router|vacuum|dishwasher|dryer|projector|camera|battery|garagedoor)
+      room: list(garage|wc|laundry|kitchen|lounge|bath|hall|cosy|bedroom|out)
+      x: float
+      z: float
+      height: float?
+      face: list(up|down|left|right)?
+      colour: str?
+      can_colour: bool?
+      icon: str?
+      group: str?
+      related: str?
+      power: str?
+      power_on: str?
+      power_off: str?
+      power_either: bool?
+      actions: str?

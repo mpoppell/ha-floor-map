@@ -1,0 +1,6 @@
+configuration:
+  devices:
+    name: Devices
+    description: >-
+      The devices to show on the map, one entry each. Switch to "Edit in YAML" to add or change them;
+      the Documentation tab explains every field. Positions you drag on the map are saved per person and win over x and z here.

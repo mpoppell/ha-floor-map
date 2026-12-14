@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Unit 1 floor map</title>
+<meta name="claude:search" content="A night-time, top-down 3D floor map of a two-storey townhouse, with a small ring over each smart-home device that opens a radial menu to switch it, dim it or set its mode. A room-by-room list sits beside the plan, and an edit mode lets you drag, resize and turn furniture and devices. Like a smart-home dashboard floor plan.">
+<link href="fonts/figtree.css" rel="stylesheet">
+<link href="fonts/tabler-icons.min.css" rel="stylesheet">
+<style>
+/* VOICE calm and nocturnal: a smart-home control at night, not a game
+   IDEA the architect's floor plan, lit from inside: your rooms at night from straight above
+   PICTURE the plan fills the screen; light pools show what's on; small rings mark what you can control
+   COLOUR one deep blue-black ground, warm lamp light, a teal accent for what's selected or on
+   TYPE Figtree throughout; four sizes; LAYOUT plan left, rooms list right; on phones the list goes below */
+:root{color-scheme:dark;--bg:#16181d;--ink:#e9e7ef;--soft:rgba(233,231,239,.6);--line:rgba(255,255,255,.1);--accent:#0f8f86}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow:hidden}
+h1,h2,h3{margin:0;line-height:1.1}h1{font-size:20px;font-weight:800}h1 span{font-weight:600;color:var(--soft)}
+.btn{min-height:40px;padding:0 16px;border-radius:12px;border:1.5px solid rgba(233,231,239,.45);background:transparent;color:var(--ink);font:700 14px Figtree,sans-serif;cursor:pointer}
+.acts{display:flex;gap:8px;flex-wrap:wrap}a.hvTool{display:inline-flex;align-items:center;text-decoration:none;white-space:nowrap}
+#hvClose.hvTool{width:auto;height:auto;min-height:38px;border-radius:11px;font-size:14px;padding:0 14px;border:1.5px solid rgba(233,231,239,.45)}
+#hvClose .short{display:none}@media (max-width:600px){#hvClose .long{display:none}#hvClose .short{display:inline}#housev header h1 span{display:none}}
+#boot{position:fixed;inset:0;display:grid;place-items:center;color:var(--soft);font-weight:700}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#housev{position:fixed;inset:0;border-radius:0!important;z-index:1;background:#1c1d22;color:#e9e7ef;border-radius:22px;box-shadow:0 18px 50px rgba(43,34,48,.3);display:flex;flex-direction:column;overflow:hidden}
+#housev[hidden]{display:none}
+#housev header{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:14px;padding:10px 12px 10px 20px;border-bottom:1px solid var(--line)}
+#housev header h2{font-size:20px}
+.hvSeg{display:flex;padding:3px;border-radius:14px;background:rgba(255,255,255,.07)}
+.hvSeg button{min-height:38px;padding:0 16px;border:0;border-radius:11px;background:transparent;color:rgba(233,231,239,.75);font:800 14px Figtree,sans-serif;cursor:pointer}
+.hvSeg button[aria-pressed="true"]{background:#e9e7ef;color:#1c1d22}.hvSeg button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (max-width:760px){#housev{inset:0;border-radius:0}#housev header{grid-template-columns:1fr auto;padding:8px 8px 8px 16px;gap:8px}.hvSeg{grid-column:1/-1;order:3}.hvSeg button{flex:1;min-height:40px;padding:0 6px}}
+#housev .acts{display:flex;gap:8px;flex-wrap:wrap}
+#hvClose{width:44px;height:44px;border-radius:50%;border:0;background:transparent;font-size:26px;cursor:pointer}
+#hvBody{flex:1;display:grid;grid-template-columns:1fr 300px;min-height:0}
+#hvStage{position:relative;min-height:0;overflow:hidden}
+#hvStage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.hvLabel{position:absolute;left:0;top:0;pointer-events:none;font:700 12px/1.2 Figtree,sans-serif;color:rgba(241,239,246,.82);white-space:nowrap;letter-spacing:.02em;text-shadow:0 1px 3px rgba(0,0,0,.9)}
+.hvRing{position:absolute;left:0;top:0;width:0;height:0;cursor:pointer;outline:none}
+.hvRing::before{content:"";position:absolute;left:-11px;top:-11px;width:22px;height:22px;border-radius:50%;border:1.5px solid rgba(225,230,240,.42);transition:all .22s cubic-bezier(.2,.8,.2,1)}
+.hvRing.on::before{border-color:color-mix(in srgb,var(--tint) 75%,white);box-shadow:0 0 12px -2px var(--tint)}
+.hvRingIn{position:absolute;left:-56px;top:-56px;width:112px;height:112px;border-radius:50%;display:grid;place-items:center;text-align:center;padding:14px;box-sizing:border-box;
+  background:radial-gradient(rgba(22,24,29,.92) 62%,rgba(22,24,29,.78));border:1.5px solid rgba(225,230,240,.6);opacity:0;transform:scale(.15);pointer-events:none;transition:opacity .18s,transform .22s cubic-bezier(.2,.8,.2,1);z-index:2}
+.hvRing.on .hvRingIn{border-color:color-mix(in srgb,var(--tint) 75%,white);box-shadow:0 0 22px -4px var(--tint)}
+.hvRing.open{z-index:5}.hvRing.open::before{opacity:.8}.hvRing.open .hvRingIn{opacity:1;transform:scale(1);pointer-events:auto}
+.hvRingIn .nm small{display:block;font-weight:600;font-size:11px;color:rgba(233,231,239,.65);margin-top:3px}.hvRingIn .nm{font:700 13px/1.2 Figtree,sans-serif;color:#f1eff6;max-width:84px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.hvStatus{position:absolute;left:0;top:-150px;transform:translateX(-50%);white-space:nowrap;font:700 12px/1 Figtree,sans-serif;color:#f1eff6;background:rgba(22,24,29,.9);border:1px solid rgba(233,231,239,.25);padding:6px 10px;border-radius:12px;opacity:0;transition:opacity .16s;pointer-events:none}
+.hvRing.open .hvStatus{opacity:1}
+.hvTag{position:absolute;left:0;top:16px;transform:translateX(-50%);white-space:nowrap;font:700 11px/1 Figtree,sans-serif;color:#f1eff6;background:rgba(22,24,29,.85);padding:4px 7px;border-radius:9px;opacity:0;pointer-events:none;transition:opacity .15s}
+.hvRing.spread .hvTag{opacity:1}.hvRing.spread.open .hvTag{opacity:0}
+.hvRing.spread::after{content:"";position:absolute;left:var(--lx);top:var(--ly);width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;background:rgba(241,239,246,.55)}
+.hvRing.spread{z-index:4}.hvRing.spread.open{z-index:6}.hvOpts button.danger{border-color:#d36669;color:#ffb3b0}
+.hvOpts{position:absolute;left:0;top:0;width:0;height:0;z-index:3;pointer-events:none}
+.hvOpts button{position:absolute;left:-22px;top:-22px;width:44px;height:44px;border-radius:50%;border:1.5px solid rgba(233,231,239,.55);background:#22242b;color:#f1eff6;font:800 11px/1 Figtree,sans-serif;cursor:pointer;padding:0;
+  opacity:0;scale:.3;transition:opacity .16s,scale .2s cubic-bezier(.2,.8,.2,1),background .15s;pointer-events:none}
+.hvRing.open .hvOpts button{opacity:1;scale:1;pointer-events:auto}
+.hvOpts button:hover,.hvOpts button:focus-visible{border-color:#fff;background:#30333c}
+.hvOpts button.cur{background:var(--accent);border-color:var(--accent)}.hvOpts button.grp{border-style:dashed}.hvOpts button.info,.hvOpts button.back{background:transparent;color:rgba(241,239,246,.8)}
+.hvOpts button.sw{color:transparent;border-width:2px}.hvOpts button.sw.cur{border-color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.25)}
+#housev.moving #hvStage{cursor:crosshair}
+.hvRing.drag::before{border-color:var(--accent)!important;box-shadow:0 0 0 6px rgba(15,143,134,.25)}
+.linkish{background:none;border:0;padding:0;color:inherit;text-decoration:underline;font:inherit;cursor:pointer}
+.hvRingIn button{min-height:28px;padding:0 12px;border-radius:14px;border:1.5px solid rgba(233,231,239,.5);background:transparent;color:#f1eff6;font:800 12px Figtree,sans-serif;cursor:pointer}
+.hvRingIn button:first-child:not(.more){background:var(--accent);border-color:var(--accent)}.hvRingIn button.more{border:0;min-height:22px;color:rgba(233,231,239,.7);text-decoration:underline}
+#housev .btn{color:#e9e7ef;border-color:rgba(233,231,239,.45)}#housev .btn.main{color:#fff;border-color:var(--accent)}
+#housev header,#hvInfo{border-color:rgba(255,255,255,.1)!important}#hvClose{color:#e9e7ef}
+#hvInfo dt,#hvInfo .kind,.hvHint,.hvNote{color:rgba(233,231,239,.6)!important}
+#hvInfo{border-left:1px solid var(--line);padding:16px;overflow-x:hidden;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+#hvInfo h3{font-size:20px}#hvInfo .kind{font-size:13px;color:var(--soft);font-weight:700}#hvInfo dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:8px 0;font-size:15px}#hvInfo dt{color:var(--soft)}#hvInfo dd{margin:0;font-weight:600}#hvInfo code{font-size:12px;word-break:break-all}
+.hvHint,.hvNote{margin:0;color:var(--soft);font-size:14px}.hvNote{margin-top:auto}
+@media (max-width:760px){#hvBody{grid-template-columns:1fr;grid-template-rows:1fr auto}#hvInfo{border-left:0;border-top:1px solid var(--line);max-height:34vh;padding:12px 16px}}
+.hvRoom{margin-top:4px}#hvInfo .hvRoom h3{font-size:13px;margin:10px 0 2px;letter-spacing:.01em;color:rgba(233,231,239,.6)!important;font-weight:800}.hvRoom ul{list-style:none;margin:0;padding:0}
+.hvRoom li{display:flex;align-items:center;gap:8px;border-bottom:1px solid rgba(255,255,255,.06)}
+.hvRow{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:1px;min-height:48px;padding:4px 0!important;background:none;border:0;color:#f1eff6;font:600 15px Figtree,sans-serif;text-align:left;cursor:pointer;padding:0}
+.hvRow span:first-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hvRow .hvSt{all:unset;font-size:13px;font-weight:600;color:rgba(233,231,239,.55);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hvRow .hvSt.on{color:#9bea91}.hvRow:hover span:first-child{text-decoration:underline}
+.hvSw{width:44px;height:26px;border-radius:13px;border:0;background:rgba(255,255,255,.16);position:relative;cursor:pointer;flex:none}
+.hvSw::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#e9e7ef;transition:left .15s}
+.hvSw[aria-checked="true"]{background:var(--accent)}.hvSw[aria-checked="true"]::after{left:21px}.hvSw:focus-visible,.hvRow:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#housev.furnish .hvRing,#housev.furnish #hvInfo>.hvHint{display:none!important}
+#housev header{grid-template-columns:1fr auto auto auto!important}
+.hvTool{min-height:38px;padding:0 14px;border-radius:11px;border:1.5px solid rgba(233,231,239,.45);background:transparent;color:#e9e7ef;font:800 14px Figtree,sans-serif;cursor:pointer}
+.hvTool[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+@media (max-width:760px){#housev header{grid-template-columns:1fr auto auto!important}.hvSeg{grid-column:1/-1}}
+.hvEd{display:grid;grid-template-columns:auto 44px 1fr 44px;gap:8px 10px;align-items:center;margin:8px 0 12px}
+.hvEd span{color:rgba(233,231,239,.7);font-weight:700}.hvEd output{text-align:center;font-weight:800;font-variant-numeric:tabular-nums}
+.hvEd button{height:40px;border-radius:12px;border:1.5px solid rgba(233,231,239,.45);background:transparent;color:#f1eff6;font:800 18px Figtree,sans-serif;cursor:pointer}
+.hvEd button:hover{background:rgba(255,255,255,.08)}
+.hvBack{margin-bottom:4px;color:rgba(233,231,239,.75)}.hvId{margin:0;font:12px ui-monospace,monospace;color:rgba(233,231,239,.45);word-break:break-all}
+.hvMenu{position:absolute;left:0;top:0;transform:translate(var(--mx,0px),var(--my,0px))}
+.hvHit{position:absolute;left:-22px;top:-22px;width:44px;height:44px;border-radius:50%}
+@media (prefers-reduced-motion:reduce){.hvRing::before,.hvRingIn,.hvOpts button,.hvTag,.hvStatus,.hvSw::after{transition:none!important}}
+/* room labels are buttons: tap one (or the room itself) to filter the list */
+.hvLabel{pointer-events:auto;cursor:pointer;background:transparent;border:0;padding:6px 10px;border-radius:999px;transition:background .15s,color .15s}
+.hvLabel::before{content:"";position:absolute;inset:-8px}.hvLabel:hover{color:#fff;background:rgba(255,255,255,.08)}
+.hvLabel[aria-pressed="true"]{background:var(--accent);color:#fff;text-shadow:none}.hvLabel:focus-visible{outline:2px solid #5fe0d4;outline-offset:2px}
+#housev.furnish .hvLabel,#housev.moving .hvLabel{pointer-events:none}
+.hvFilter{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;padding:6px 6px 6px 12px;border-radius:14px;background:rgba(15,143,134,.16);border:1px solid rgba(95,224,212,.35);font-size:14px}
+.hvChip{min-height:40px;padding:0 14px;border-radius:20px;border:1.5px solid rgba(233,231,239,.5);background:transparent;color:#f1eff6;font:800 13px Figtree,sans-serif;cursor:pointer;white-space:nowrap}.hvChip:hover{background:rgba(255,255,255,.08)}
+.hvRoomBtn{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:8px;width:calc(100% + 8px);min-height:36px;margin:0 -4px;padding:0 4px;border-radius:8px;cursor:pointer}
+.hvRoomBtn:hover span:first-child{text-decoration:underline}.hvRoomBtn:focus-visible{outline:2px solid var(--accent)}.hvRoomBtn[aria-pressed="true"]{color:#5fe0d4}
+.hvCount{font-size:12px;color:rgba(233,231,239,.45);font-variant-numeric:tabular-nums}
+@media (pointer:coarse){.hvRoomBtn{min-height:44px}}
+.hvEmpty{margin:6px 0;color:rgba(233,231,239,.6);font-size:14px}
+/* one device in detail: every state it has, with a control for each one Home Assistant lets you change */
+#hvInfo.detail>.hvHint{display:none}
+#hvDev .hvBack{display:inline-flex;align-items:center;min-height:44px;margin:-8px 0 0 -8px;padding:0 12px 0 8px;border:0;border-radius:12px;background:transparent;color:rgba(233,231,239,.8);font:800 14px Figtree,sans-serif;cursor:pointer}
+#hvDev .hvBack:hover{background:rgba(255,255,255,.07)}
+.hvNow{margin:4px 0 8px;font-size:15px;font-weight:700;color:#9bea91}
+.hvCtl{display:flex;flex-direction:column;margin:4px 0 12px;border-top:1px solid rgba(255,255,255,.08)}
+.hvF{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+.hvF.stack{flex-direction:column;align-items:stretch;gap:6px;padding:10px 0}
+.hvL{font-weight:700;font-size:14px;color:rgba(233,231,239,.75)}
+.hvRange{display:grid;grid-template-columns:1fr 64px;align-items:center;gap:12px}.hvRange output{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+.hvSl{-webkit-appearance:none;appearance:none;width:100%;height:44px;margin:0;background:transparent;cursor:pointer}
+.hvSl::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(to right,var(--accent) var(--p,50%),rgba(255,255,255,.18) var(--p,50%))}
+.hvSl::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-10px;border-radius:50%;border:0;background:#f1eff6;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+.hvSl::-moz-range-track{height:6px;border-radius:3px;background:rgba(255,255,255,.18)}.hvSl::-moz-range-progress{height:6px;border-radius:3px;background:var(--accent)}
+.hvSl::-moz-range-thumb{width:26px;height:26px;border-radius:50%;border:0;background:#f1eff6}
+.hvSl:focus-visible{outline:none}.hvSl:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 4px rgba(95,224,212,.65)}.hvSl:focus-visible::-moz-range-thumb{box-shadow:0 0 0 4px rgba(95,224,212,.65)}
+.hvSeg2,.hvBtns{display:flex;flex-wrap:wrap;gap:6px}.hvBtns{gap:8px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+.hvSeg2 button,.hvBtns button{min-height:44px;padding:0 16px;border-radius:12px;border:1.5px solid rgba(233,231,239,.35);background:transparent;color:#f1eff6;font:700 14px Figtree,sans-serif;cursor:pointer}
+.hvSeg2 button:hover,.hvBtns button:hover{background:rgba(255,255,255,.08)}
+.hvSeg2 button[aria-pressed="true"],.hvBtns button.main{background:var(--accent);border-color:var(--accent);color:#fff}
+.hvSel{width:100%;min-height:44px;padding:0 12px;border-radius:12px;border:1.5px solid rgba(233,231,239,.35);background:#22242b;color:#f1eff6;font:600 15px Figtree,sans-serif}
+.hvStep{display:grid;grid-template-columns:44px 76px 44px;align-items:center;gap:6px}
+.hvStep button{height:44px;border-radius:12px;border:1.5px solid rgba(233,231,239,.45);background:transparent;color:#f1eff6;font:800 20px Figtree,sans-serif;cursor:pointer}.hvStep button:hover{background:rgba(255,255,255,.08)}
+.hvStep output{text-align:center;font-weight:800;font-size:18px;font-variant-numeric:tabular-nums}
+.hvSwatch{display:flex;flex-wrap:wrap;gap:10px}.hvSwatch button{width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,255,255,.25);cursor:pointer}
+.hvSwatch button[aria-pressed="true"]{border-color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.3)}
+#hvInfo .hvSub{font-size:13px;margin:12px 0 2px;color:rgba(233,231,239,.6);font-weight:800}
+#hvInfo .hvDl{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:6px 12px;margin:4px 0 8px;font-size:14px}#hvInfo .hvDl dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.hvAll summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:800;font-size:14px;color:rgba(233,231,239,.8)}
+@media (max-width:760px){#hvInfo.detail{max-height:58vh}}
+/* each ring is a small badge with the device's icon: outline when off, filled in its colour when on, a moving arc while it works
+   (or a progress arc for timed jobs and the battery), an amber dot when it needs you, dashed when Home Assistant can't reach it */
+.hvRing::before{left:-15px;top:-15px;width:30px;height:30px;background:rgba(22,24,29,.82)}
+.hvRing.on::before{background:color-mix(in srgb,var(--tint) 38%,#16181d)}
+.hvIco{position:absolute;left:-9px;top:-9px;width:18px;height:18px;font-size:16px;line-height:18px;text-align:center;color:rgba(233,231,239,.62);pointer-events:none;z-index:1}
+.hvRing.on .hvIco{color:#fff}
+.hvArc{position:absolute;left:-20px;top:-20px;width:40px;height:40px;border-radius:50%;box-sizing:border-box;pointer-events:none;opacity:0;z-index:1}
+.hvRing.work .hvArc{opacity:1;border:2.5px solid transparent;border-top-color:var(--tint);border-right-color:var(--tint);animation:hvSpin 2.4s linear infinite}
+.hvRing.prog .hvArc{opacity:1;background:conic-gradient(var(--tint) calc(var(--p,0) * 1%),rgba(255,255,255,.14) 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 3px))}
+@keyframes hvSpin{to{transform:rotate(360deg)}}
+.hvDot{position:absolute;left:7px;top:-17px;width:11px;height:11px;border-radius:50%;background:#EF9F27;border:2px solid #16181d;opacity:0;pointer-events:none;z-index:2}
+.hvRing.warn .hvDot{opacity:1}
+.hvRing.na::before{border-style:dashed;opacity:.6}.hvRing.na .hvIco{opacity:.45}
+.hvRing.open .hvIco,.hvRing.open .hvArc,.hvRing.open .hvDot{opacity:0}
+.hvRing .hvTag{top:24px}
+@media (prefers-reduced-motion:reduce){.hvRing.work .hvArc{animation:none!important;border:4px double var(--tint)}}
+.hvRow .ti{margin-right:8px;font-size:17px;vertical-align:-2px;color:rgba(233,231,239,.6)}.hvRow .hvSt.on~*,.hvRow:has(.hvSt.on) .ti{color:#9bea91}
+/* the undo bar: appears after a move, resize, turn or removal */
+.hvToast{position:absolute;left:12px;bottom:12px;z-index:8;display:flex;align-items:center;gap:12px;max-width:calc(100% - 24px);padding:6px 6px 6px 14px;border-radius:14px;background:rgba(22,24,29,.95);border:1px solid rgba(233,231,239,.25);font-size:14px;font-weight:600;color:#f1eff6}
+.hvToast[hidden]{display:none}
+/* phones and tablets: taps without delay, room for notches and home bars, and the list as a sheet under the map that a grip makes taller */
+button,a,.hvLabel{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#housev header{padding-top:max(10px,env(safe-area-inset-top));padding-left:max(16px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}
+#hvGrip{display:none}
+#hvStage{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.hvFit{position:absolute;right:12px;top:12px;z-index:7;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;border:1.5px solid rgba(233,231,239,.35);background:rgba(22,24,29,.85);color:#f1eff6;font-size:20px;cursor:pointer}
+.hvFit:hover{background:#30333c}.hvFit:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (max-width:760px),(max-width:1100px) and (orientation:portrait){
+  #hvBody{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}
+  #hvInfo{border-left:0;border-top:1px solid var(--line);max-height:36vh;max-height:36dvh;padding:0 max(16px,env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));transition:max-height .25s}
+  #hvInfo.detail{max-height:58dvh}#housev.tall #hvInfo{max-height:78dvh}
+  #hvGrip{display:flex;position:sticky;top:0;z-index:2;flex:none;justify-content:center;align-items:center;min-height:36px;margin:0 -16px -4px;border:0;background:#1c1d22;cursor:pointer}
+  #hvGrip::before{content:"";width:44px;height:5px;border-radius:3px;background:rgba(233,231,239,.4)}#hvGrip:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+}
+@media (min-width:761px) and (max-width:1100px) and (orientation:landscape){#hvBody{grid-template-columns:1fr 280px}}
+@media (max-height:520px) and (orientation:landscape){#housev header{padding-top:max(4px,env(safe-area-inset-top));padding-bottom:4px}#housev header h1{font-size:17px}#hvBody{grid-template-columns:1fr 260px}#hvInfo{padding-bottom:max(12px,env(safe-area-inset-bottom))}}
+@media (max-width:380px){#housev header h1{font-size:17px}.hvTool{padding:0 10px}}.hvToast span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+</style></head><body>
+<p id="boot">Laying out the rooms…</p>
+<script src="bridge.js?v=2"></script>
+<script type="importmap">{"imports":{"three":"./three/three.module.js","three/addons/":"./three/addons/"}}</script>
+<script type="module">
+import * as THREE from "three"; /* three.js r187: physically based lights, AgX tone mapping, fabric sheen */
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { GTAOPass } from "three/addons/postprocessing/GTAOPass.js";
+import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+/* your devices: devices.json beside this page (in Home Assistant, the Floor Map app's settings) */
+const CFG = await (async () => { try { const r = await fetch("devices.json", { cache: "no-cache" }); if (!r.ok) return []; const j = await r.json(); return Array.isArray(j) ? j : Array.isArray(j && j.devices) ? j.devices : []; } catch (e) { return []; } })();
+{
+/* ---- small helpers the plan builder uses ---- */
+const col = (h) => new THREE.Color(h);
+const hash = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const visibleChain = (o) => { for (let p = o; p; p = p.parent) if (p.visible === false) return false; return true; };
+const DATA = { power: { battery: 74 } }; // sample reading
+const renderer = { outputColorSpace: THREE.SRGBColorSpace };
+// timber: boards with grain, drawn once and tiled over floors and furniture
+const WOOD = (() => { const c = document.createElement("canvas"); c.width = c.height = 512; const g = c.getContext("2d"); g.fillStyle = "#d9d2c6"; g.fillRect(0, 0, 512, 512);
+  for (let r = 0; r < 8; r++) { const y = r * 64, tone = 200 + Math.floor(hash(r, 1) * 40); g.fillStyle = `rgb(${tone},${tone - 8},${tone - 20})`; g.fillRect(0, y + 1, 512, 62);
+    for (let k = 0; k < 14; k++) { g.strokeStyle = `rgba(90,60,40,${0.06 + hash(r, k) * 0.08})`; g.lineWidth = 1 + hash(k, r) * 2; g.beginPath(); const yy = y + 4 + hash(r * 3, k) * 56; g.moveTo(0, yy); g.bezierCurveTo(170, yy + 6 * (hash(k, 9) - 0.5), 340, yy - 6, 512, yy + 3); g.stroke(); }
+    g.fillStyle = "rgba(60,40,30,.45)"; g.fillRect(0, y, 512, 1.5); const j = hash(r, 7) * 512; g.fillRect(j, y, 1.5, 64); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; })();
+const MATS = new Map();
+const matFor = (color, o) => { const key = color + (o.wood ? "w" : o.metal ? "m" : ""); if (!MATS.has(key)) MATS.set(key, new THREE.MeshStandardMaterial({ color: col(color), roughness: o.metal ? 0.35 : o.wood ? 0.55 : 0.85, metalness: o.metal ? 0.55 : 0, map: o.wood ? WOOD : null, normalMap: o.wood ? woodN() : null })); return MATS.get(key); };
+const GLASSM = new THREE.MeshStandardMaterial({ color: col("#6f9a98"), roughness: 0.08, metalness: 0.3, emissive: col("#233f40") });
+function mesh(geo, color, opts = {}) { const m = new THREE.Mesh(geo, opts.mat ? opts.mat : opts.glow ? new THREE.MeshBasicMaterial({ color: col(color) }) : opts.glass ? GLASSM : matFor(color, opts)); m.castShadow = !opts.glow; m.receiveShadow = true; if (opts.detail) m.userData.detail = true; return m; }
+function box(w, h, d, color, x, y, z, opts = {}) { const geo = new THREE.BoxGeometry(w, h, d); if (opts.tile) { const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * w) / opts.tile, (uv.getY(i) * d) / opts.tile); } else if (opts.wood) { const uv = geo.attributes.uv, k = Math.max(w, d, h) / 1.6; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * k, uv.getY(i) * k); }
+  const m = mesh(geo, color, opts); m.position.set(x, y, z); return m; }
+/* ---- a finer finish, painted from your photos: floors, fabrics, timbers and soft shadows ---- */
+const HQ = !matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) > 600; // phones get lighter geometry and no shadow maps
+const TEX = (size, draw, rep = 1, clamp) => { const c = document.createElement("canvas"); c.width = c.height = size; draw(c.getContext("2d"), size); const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = HQ ? 8 : 4; t.repeat.set(rep, rep); return t; };
+const JARRAH = TEX(512, (g, n) => { for (let i = 0; i < 10; i++) { let y = -hash(i, 1) * 220; while (y < n) { const L = 150 + hash(i, y) * 260; // boards run the length of the room, red-gold, glossy
+    g.fillStyle = `hsl(${27 + hash(i * 3, y) * 10},${56 + hash(y, i) * 14}%,${47 + hash(i, y * 2) * 15}%)`; g.fillRect(i * 51.2, y, 51.2, L); /* honey, board to board */
+    for (let k = 0; k < 7; k++) { g.strokeStyle = `rgba(120,62,18,${0.08 + hash(k, y) * 0.12})`; g.lineWidth = 1 + hash(y, k) * 1.6; const x = i * 51.2 + 4 + hash(k * 7, y) * 43; g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x + 4, y + L * 0.3, x - 4, y + L * 0.6, x + 2, y + L); g.stroke(); }
+    g.fillStyle = "rgba(70,32,8,.4)"; g.fillRect(i * 51.2, y, 51.2, 1.5); y += L; } g.fillStyle = "rgba(70,32,8,.35)"; g.fillRect(i * 51.2, 0, 1.2, n); } });
+const CARPET = TEX(256, (g, n) => { g.fillStyle = "#c7b99b"; g.fillRect(0, 0, n, n); for (let i = 0; i < 3000; i++) { g.fillStyle = hash(i, 9) > 0.5 ? "rgba(255,250,235,.16)" : "rgba(90,70,40,.12)"; g.fillRect(hash(i, 3) * n, hash(i, 7) * n, 1.5, 1.5); }
+  for (let y = 8; y < n; y += 32) for (let x = (y / 32) % 2 ? 24 : 8; x < n; x += 32) { g.fillStyle = "rgba(130,108,72,.28)"; g.beginPath(); g.moveTo(x, y - 4); g.lineTo(x + 4, y); g.lineTo(x, y + 4); g.lineTo(x - 4, y); g.fill(); } }); // beige with the small diamond motif
+const TILES = (base, grout) => TEX(256, (g, n) => { g.fillStyle = base; g.fillRect(0, 0, n, n); for (let i = 0; i < 1800; i++) { g.fillStyle = `rgba(255,255,255,${hash(i, 5) * 0.06})`; g.fillRect(hash(i, 1) * n, hash(i, 2) * n, 2, 2); } g.fillStyle = grout; g.fillRect(0, 0, n, 3); g.fillRect(0, 0, 3, n); });
+const CONCRETE = TEX(256, (g, n) => { g.fillStyle = "#9b9c97"; g.fillRect(0, 0, n, n); for (let i = 0; i < 50; i++) { const x = hash(i, 1) * n, y = hash(i, 2) * n, r = 10 + hash(i, 4) * 44, gr = g.createRadialGradient(x, y, 0, x, y, r);
+  gr.addColorStop(0, hash(i, 3) > 0.5 ? "rgba(70,70,65,.16)" : "rgba(200,200,190,.16)"); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(0, 0, n, n); } for (let i = 0; i < 3000; i++) { g.fillStyle = `rgba(40,40,40,${hash(i, 6) * 0.15})`; g.fillRect(hash(i, 7) * n, hash(i, 8) * n, 1, 1); } });
+const CLOTH = (base, hi, lo, rep) => TEX(256, (g, n) => { g.fillStyle = base; g.fillRect(0, 0, n, n); for (let i = 0; i < 70; i++) { const x = hash(i, 1) * n, y = hash(i, 2) * n, r = 12 + hash(i, 3) * 40, gr = g.createRadialGradient(x, y, 0, x, y, r);
+  gr.addColorStop(0, hash(i, 4) > 0.5 ? hi : lo); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
+  for (let i = 0; i < 40; i++) { g.strokeStyle = lo; g.lineWidth = 2 + hash(i, 5) * 3; const x = hash(i, 6) * n, y = hash(i, 7) * n; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + hash(i, 8) * 60 - 30, y + hash(i, 9) * 60 - 30, x + hash(i, 10) * 120 - 60, y + hash(i, 11) * 120 - 60); g.stroke(); } }, rep); // soft folds and creases
+const RIBBED = (rx, ry) => TEX(128, (g, n) => { for (let x = 0; x < n; x++) { const v = 92 + Math.round(Math.sin(((x % 16) / 16) * Math.PI) * 40); g.fillStyle = `rgb(${v},${v},${v + 4})`; g.fillRect(x, 0, 1, n); }
+  for (let i = 0; i < 2200; i++) { g.fillStyle = `rgba(255,255,255,${hash(i, 2) * 0.08})`; g.fillRect(hash(i, 3) * n, hash(i, 4) * n, 1, 2); } }); // the grey channel-quilted plush
+const PAISLEY = TEX(256, (g, n) => { g.fillStyle = "#25301f"; g.fillRect(0, 0, n, n); const c = ["#b8862c", "#3f6f63", "#8a4a22", "#c9a24a", "#2f4a5a", "#6a7a2a"];
+  for (let b = 0; b < 14; b++) { g.strokeStyle = c[b % 6]; g.lineWidth = 6 + hash(b, 1) * 10; g.beginPath(); for (let x = 0; x <= n; x += 8) { const y = b * 20 + Math.sin(x / 22 + b) * 10 + Math.sin(x / 9 + b * 2) * 4; x ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
+  for (let i = 0; i < 300; i++) { g.fillStyle = c[i % 6]; g.beginPath(); g.arc(hash(i, 2) * n, hash(i, 3) * n, 1 + hash(i, 4) * 3, 0, 7); g.fill(); } }, 1.1); // the patterned throw over the couch
+const TARTAN = TEX(128, (g, n) => { g.fillStyle = "#15231b"; g.fillRect(0, 0, n, n); g.fillStyle = "rgba(60,140,90,.55)"; for (let i = 0; i < n; i += 32) { g.fillRect(i, 0, 6, n); g.fillRect(0, i, n, 6); }
+  g.fillStyle = "rgba(20,60,40,.8)"; for (let i = 16; i < n; i += 32) { g.fillRect(i, 0, 3, n); g.fillRect(0, i, n, 3); } }, 2.5);
+const KNIT = TEX(64, (g, n) => { g.fillStyle = "#b5551f"; g.fillRect(0, 0, n, n); for (let y = 0; y < n; y += 8) for (let x = 0; x < n; x += 8) { g.fillStyle = (x + y) % 16 ? "rgba(255,170,110,.25)" : "rgba(80,25,5,.25)"; g.beginPath(); g.ellipse(x + 4, y + 4, 3, 2.5, 0, 0, 7); g.fill(); } }, 6);
+const FUZZ = CLOTH("#d8d8d8", "rgba(255,255,255,.35)", "rgba(0,0,0,.22)", 3);
+/* ---- relief and shine: a normal map (light catches grain, gaps, pile, mortar and weave) and a roughness map (gloss that varies), both made from the texture itself ---- */
+function normalFrom(img, strength = 2, invert = false) { const w = img.width, h = img.height, s = document.createElement("canvas"); s.width = w; s.height = h; const sg = s.getContext("2d"); sg.drawImage(img, 0, 0);
+  const src = sg.getImageData(0, 0, w, h).data, c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"), out = g.createImageData(w, h), o = out.data, L = new Float32Array(w * h), k = invert ? -strength : strength;
+  for (let i = 0; i < w * h; i++) L[i] = (src[i * 4] * 0.299 + src[i * 4 + 1] * 0.587 + src[i * 4 + 2] * 0.114) / 255;
+  const at = (x, y) => L[((y + h) % h) * w + ((x + w) % w)]; /* wraps round, so the relief tiles too */
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const dx = (at(x + 1, y - 1) + 2 * at(x + 1, y) + at(x + 1, y + 1) - at(x - 1, y - 1) - 2 * at(x - 1, y) - at(x - 1, y + 1)) * k, dy = (at(x - 1, y + 1) + 2 * at(x, y + 1) + at(x + 1, y + 1) - at(x - 1, y - 1) - 2 * at(x, y - 1) - at(x + 1, y - 1)) * k;
+    const nz = 1 / Math.sqrt(dx * dx + dy * dy + 1), i = (y * w + x) * 4; o[i] = (-dx * nz * 0.5 + 0.5) * 255; o[i + 1] = (dy * nz * 0.5 + 0.5) * 255; o[i + 2] = nz * 255; o[i + 3] = 255; }
+  g.putImageData(out, 0, 0); return c; }
+function roughFrom(img, lo, hi) { const w = img.width, h = img.height, c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d"); g.drawImage(img, 0, 0); const d = g.getImageData(0, 0, w, h), p = d.data;
+  for (let i = 0; i < p.length; i += 4) { const l = (p[i] * 0.299 + p[i + 1] * 0.587 + p[i + 2] * 0.114) / 255, r = (lo + (hi - lo) * (1 - l)) * 255; p[i] = p[i + 1] = p[i + 2] = r; } g.putImageData(d, 0, 0); return c; } /* darker means rougher: gaps, joints, deep grain */
+const DATA_TEX = (canvas, like) => { const t = new THREE.CanvasTexture(canvas); t.colorSpace = THREE.NoColorSpace; t.wrapS = like.wrapS; t.wrapT = like.wrapT; t.repeat.copy(like.repeat); t.anisotropy = like.anisotropy; return t; };
+const NMAPS = new Map();
+function nmapOf(tex, strength = 1.5, invert = false) { const key = tex.uuid + "|" + strength + invert; if (!NMAPS.has(key)) { try { NMAPS.set(key, DATA_TEX(normalFrom(tex.image, strength, invert), tex)); } catch (e) { NMAPS.set(key, null); } } return NMAPS.get(key); }
+function roughOf(tex, lo, hi) { try { return DATA_TEX(roughFrom(tex.image, lo, hi), tex); } catch (e) { return null; } }
+let WOODN = null; function woodN() { return WOODN || (WOODN = nmapOf(WOOD, 1.4)); }
+/* your own surfaces, cut from your photos and stored with the map; the drawn textures stay as a fallback until (or unless) they load */
+function usePhoto(mat, url, ru, rv, bump, rlo, rhi) { new THREE.TextureLoader().load(url, (t) => { t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = HQ ? 8 : 4; t.repeat.set(ru, rv);
+    mat.map = t; mat.normalMap = nmapOf(t, bump); if (rlo != null) { const r = roughOf(t, rlo, rhi); if (r) { mat.roughnessMap = r; mat.roughness = 1; } } mat.needsUpdate = true; }, undefined, () => {}); }
+const FAB = (map, color = "#ffffff") => HQ ? new THREE.MeshPhysicalMaterial({ map, normalMap: map ? nmapOf(map, 1.2) : null, color: col(color), roughness: 0.95, sheen: 0.6, sheenRoughness: 0.6, sheenColor: col(color).offsetHSL(0, -0.1, 0.2) }) : new THREE.MeshStandardMaterial({ map, normalMap: map ? nmapOf(map, 1.2) : null, color: col(color), roughness: 0.95 });
+const VEL = (color, rough = 0.8, sheen = 1) => HQ ? new THREE.MeshPhysicalMaterial({ color: col(color), roughness: rough, sheen, sheenRoughness: 0.45, sheenColor: col(color).offsetHSL(0, -0.1, 0.25) }) : SM(color, rough); // fabric with a soft sheen where the light grazes it
+const SM = (color, rough = 0.6, metal = 0, o = {}) => new THREE.MeshStandardMaterial({ color: col(color), roughness: rough, metalness: metal, ...o });
+const M2 = { navy: FAB(CLOTH("#1c2450", "rgba(70,85,165,.35)", "rgba(4,7,24,.45)", 1.1)), lilac: FAB(CLOTH("#b89be6", "rgba(240,225,255,.4)", "rgba(110,80,160,.35)", 1.3)),
+  plush: FAB((() => { const t = RIBBED(); t.repeat.set(2, 2); return t; })(), "#a4a4aa"), plushV: FAB((() => { const t = RIBBED(); t.repeat.set(14, 1); return t; })(), "#a4a4aa"),
+  paisley: FAB(PAISLEY), tartan: FAB(TARTAN), knit: FAB(KNIT), leather: SM("#18181b", 0.36, 0.05), blackTop: SM("#16171a", 0.45), stone: SM("#ebe8e1", 0.3), taupe: SM("#b8aa9e", 0.55),
+  white: SM("#f2f0ea", 0.4), steel: SM("#c2c5c9", 0.28, 0.75), darkSteel: SM("#2b2e32", 0.3, 0.5), glassTop: SM("#0b0c0f", 0.1, 0.2), card: SM("#b98c56", 0.9), basin: SM("#d9dcdc", 0.25),
+  leaf: SM("#3d7a3a", 0.65, 0, { flatShading: true }), leaf2: SM("#5f9f4c", 0.65, 0, { flatShading: true }), ring: SM("#55595f", 0.4),
+  glass: SM("#cfe6ef", 0.05, 0, { transparent: true, opacity: 0.25, depthWrite: false }), screen: SM("#141b26", 0.25, 0, { emissive: col("#3a5a9a"), emissiveIntensity: 0.35, side: THREE.DoubleSide }) };
+const CUSHM = {}, CUSH = (c) => CUSHM[c] || (CUSHM[c] = FAB(FUZZ, c)); // cushions, pillows and soft things in any colour
+const floorM = (map, rough, gloss, bump = 1.5) => { const r = roughOf(map, rough * 0.7, Math.min(1, rough * 1.7)), o = { map, normalMap: nmapOf(map, bump), roughnessMap: r, roughness: r ? 1 : rough };
+  return HQ && gloss ? new THREE.MeshPhysicalMaterial({ ...o, clearcoat: gloss, clearcoatRoughness: 0.22 }) : new THREE.MeshStandardMaterial(o); }; /* floors: relief, and shine that varies across the surface */
+const JM = floorM(JARRAH, 0.34, 0.6), CM = floorM(CARPET, 1), TDM = floorM(TILES("#4b5054", "#2c3033"), 0.55), TLM = floorM(TILES("#e2e6e4", "#c3c9c6"), 0.4), GM = floorM(CONCRETE, 0.9);
+const FLOORS = { kitchen: [JM, 1.02], lounge: [JM, 1.02], laundry: [TDM, 0.6], wc: [TDM, 0.6], garage: [GM, 2], bath: [TLM, 0.3], hall: [CM, 0.6], cosy: [CM, 0.6], bedroom: [CM, 0.6] }; // [material, metres per tile]
+const overlay = (tex) => new THREE.MeshBasicMaterial({ map: tex, color: 0x000000, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+const BLOBM = overlay(TEX(128, (g) => { g.shadowColor = "rgba(0,0,0,.85)"; g.shadowBlur = 22; g.shadowOffsetX = 300; g.fillStyle = "#000"; g.fillRect(22 - 300, 22, 84, 84); }, 1, true)); BLOBM.opacity = 0.55; // a soft contact shadow under each piece
+const BLOBGEO = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+const AOM = overlay(TEX(64, (g) => { const gr = g.createLinearGradient(0, 0, 0, 64); gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(0.5, "rgba(0,0,0,.6)"); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); }, 1, true)); // the shade where floor meets wall
+const AOGEO = new THREE.PlaneGeometry(1, 0.7).rotateX(-Math.PI / 2), LEAFGEO = new THREE.SphereGeometry(0.5, HQ ? 8 : 6, 4);
+// walls: warm-white painted plaster inside, red-brown brick outside downstairs, grey-beige render outside upstairs, and a soft top edge for the plan
+const PAINTM = new THREE.MeshStandardMaterial({ map: TEX(256, (g, n) => { g.fillStyle = "#efe8dc"; g.fillRect(0, 0, n, n); for (let i = 0; i < 3500; i++) { g.fillStyle = `rgba(${hash(i, 1) > 0.5 ? "255,255,250" : "150,135,110"},${hash(i, 2) * 0.06})`; g.fillRect(hash(i, 3) * n, hash(i, 4) * n, 2, 2); } }), roughness: 0.92 });
+const BRICKM = new THREE.MeshStandardMaterial({ map: TEX(512, (g, n) => { g.fillStyle = "#cfc8bb"; g.fillRect(0, 0, n, n); const rows = 10, cols = 4, rh = n / rows, cw = n / cols; // 230 mm bricks, 90 mm courses, stretcher bond
+  for (let r = 0; r < rows; r++) for (let c = -1; c < cols; c++) { const x = c * cw + (r % 2 ? cw / 2 : 0); g.fillStyle = `hsl(${10 + hash(r, c + 1) * 14},${42 + hash(r * 3, c + 1) * 18}%,${26 + hash(c + 1, r) * 12}%)`; g.fillRect(x + 3, r * rh + 3, cw - 6, rh - 6);
+    for (let k = 0; k < 40; k++) { g.fillStyle = `rgba(0,0,0,${hash(k, r * 9 + c) * 0.15})`; g.fillRect(x + 3 + hash(k, c + 1) * (cw - 8), r * rh + 3 + hash(r, k) * (rh - 8), 2, 2); } } }), roughness: 0.85 });
+const RENDERM = new THREE.MeshStandardMaterial({ map: TEX(256, (g, n) => { g.fillStyle = "#d3cfc7"; g.fillRect(0, 0, n, n); for (let i = 0; i < 6000; i++) { g.fillStyle = `rgba(${hash(i, 1) > 0.5 ? "255,255,255" : "80,75,70"},${hash(i, 2) * 0.08})`; g.fillRect(hash(i, 3) * n, hash(i, 4) * n, 1.5, 1.5); } }), roughness: 0.95 });
+BRICKM.normalMap = nmapOf(BRICKM.map, 3, true); RENDERM.normalMap = nmapOf(RENDERM.map, 2); PAINTM.normalMap = nmapOf(PAINTM.map, 0.6); /* mortar sits back from the bricks; render and paint get a fine tooth */
+const CAPM = SM("#d9d1c3", 0.9), SKIRTM = SM("#f7f5f0", 0.5);
+// a wall's texture at its real size: 0.9 m to a tile, courses lined up with the floor
+const uvWall = (geo, L, H, T, y0, tile = 0.9) => { const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) { const f = Math.floor(i / 4), [a, b, off] = f < 2 ? [T, H, y0] : f < 4 ? [L, T, 0] : [L, H, y0];
+  uv.setXY(i, (uv.getX(i) * a) / tile, (uv.getY(i) * b + off) / tile); } uv.needsUpdate = true; };
+const MULCH = floorM(TEX(256, (g, n) => { g.fillStyle = "#3a2a1f"; g.fillRect(0, 0, n, n); for (let i = 0; i < 2600; i++) { const v = hash(i, 3); g.fillStyle = v > 0.7 ? "rgba(150,110,70,.55)" : v > 0.4 ? "rgba(90,60,40,.6)" : "rgba(20,12,8,.5)";
+  g.save(); g.translate(hash(i, 1) * n, hash(i, 2) * n); g.rotate(hash(i, 4) * 6.3); g.fillRect(-3, -1, 6 + hash(i, 5) * 6, 2); g.restore(); } }), 1); // the dark mulch of the front bed
+const ASPHALT = floorM(TEX(256, (g, n) => { g.fillStyle = "#4a4d52"; g.fillRect(0, 0, n, n); for (let i = 0; i < 5000; i++) { g.fillStyle = `rgba(${hash(i, 1) > 0.5 ? "220,220,220" : "10,10,10"},${hash(i, 2) * 0.25})`; g.fillRect(hash(i, 3) * n, hash(i, 4) * n, 1.5, 1.5); } }), 0.95);
+const AGG = floorM(TEX(256, (g, n) => { g.fillStyle = "#b8b3a8"; g.fillRect(0, 0, n, n); for (let i = 0; i < 4000; i++) { g.fillStyle = `rgba(${hash(i, 1) > 0.5 ? "240,235,225" : "90,85,75"},${0.2 + hash(i, 2) * 0.3})`; g.beginPath(); g.arc(hash(i, 3) * n, hash(i, 4) * n, 0.8 + hash(i, 5) * 1.6, 0, 7); g.fill(); } }), 0.85); // exposed-aggregate concrete
+usePhoto(JM, "tex/floor.jpg", 1, 0.375, 1.4, 0.2, 0.55); /* your floorboards, relaid: 12 boards across (1 m), 2.7 m along */
+usePhoto(CM, "tex/carpet.jpg", 1, 1, 2.5, 0.85, 1); usePhoto(MULCH, "tex/mulch.jpg", 1, 2, 3, 0.8, 1); usePhoto(AGG, "tex/apron.jpg", 1, 2.5, 2, 0.6, 0.95); usePhoto(M2.plush, "tex/plush.jpg", 2, 1.5, 3);
+const addAt = (g, m, x, y, z) => { m.position.set(x, y, z); g.add(m); return m; };
+const HOUSE = (() => {
+  const E = 0.2, I = 0.12, FLOOR_H = 2.7;
+  const ROOMS = [
+    // ground floor
+    { id: "garage", name: "Garage", f: 0, r: [[0.13, 0.13, 3.53, 6.9]], floor: "#a6a8a0" },
+    { id: "wc", name: "WC", f: 0, r: [[3.68, 0.13, 5.43, 0.98]], floor: "#4a5052" },
+    { id: "laundry", name: "Laundry", f: 0, r: [[3.68, 1.08, 5.43, 3.15]], floor: "#4a5052", area: "Laundry" },
+    { id: "kitchen", name: "Kitchen", f: 0, r: [[5.53, 0.13, 8.1, 3.2]], floor: "#94583a", area: "Kitchen" },
+    { id: "lounge", name: "Lounge and meals", f: 0, r: [[3.68, 3.2, 8.1, 6.7], [4.9, 6.7, 8.1, 7.0]], floor: "#94583a", area: "Lounge" },
+    // first floor
+    { id: "bath", name: "Bathroom", f: 1, r: [[0.13, 0.13, 2.5, 2.5]], floor: "#dfe7e3" },
+    { id: "hall", name: "Landing", f: 1, r: [[2.6, 0.13, 4.77, 1.55]], floor: "#cdbfa5" },
+    { id: "cosy", name: "Cosy", f: 1, r: [[0.13, 2.6, 3.55, 6.93], [2.6, 1.65, 3.55, 2.6]], floor: "#cdbfa5", area: "Cosy" },
+    { id: "bedroom", name: "Bedroom", f: 1, r: [[4.87, 0.13, 8.1, 5.13]], floor: "#cdbfa5", area: "Bedroom" },
+  ];
+  // walls: centrelines [x1, z1, x2, z2, exterior?, openings along the wall in metres from its start: [from, to, kind]]
+  const WALLS = [
+    [ // ground
+      [0, 0.07, 8.2, 0.07, 1, []], [8.2, 0.07, 8.2, 7.08, 1, [[2.2, 6.9, "glass"]]], [8.2, 7.08, 4.83, 7.08, 1, [[1.05, 2.31, "win"]]],
+      [4.83, 7.08, 4.83, 6.75, 1, []], [4.83, 6.75, 3.6, 6.75, 1, [[0.2, 0.98, "door"]]], [3.6, 6.98, 0.07, 6.98, 1, [[0.57, 3.37, "garage"]]],
+      [0.07, 6.98, 0.07, 0.07, 1, []], [3.6, 0.07, 3.6, 6.98, 0, [[1.25, 2.05, "door"]]], [5.48, 0.07, 5.48, 3.2, 0, [[0.2, 0.85, "door"], [1.4, 2.3, "door"]]],
+      [3.6, 1.03, 5.48, 1.03, 0, []], [3.6, 3.2, 5.48, 3.2, 0, [[0.05, 1.15, "stair"]]],
+    ],
+    [ // first floor
+      [0, 0.07, 8.2, 0.07, 1, []], [8.2, 0.07, 8.2, 5.2, 1, []], [8.2, 5.2, 4.82, 5.2, 1, [[0.51, 3.04, "win"]]], [4.82, 5.2, 4.82, 7.0, 1, []],
+      [4.82, 7.0, 0.07, 7.0, 1, [[1.5, 3.77, "win"]]], [0.07, 7.0, 0.07, 0.07, 1, [[3.53, 4.37, "win"], [5.64, 6.17, "win"]]],
+      [0.07, 2.55, 2.55, 2.55, 0, []], [2.55, 0.07, 2.55, 2.55, 0, [[0.45, 1.3, "door"]]], [2.55, 1.6, 3.6, 1.6, 0, [[0.13, 0.92, "door"]]],
+      [3.6, 1.6, 3.6, 7.0, 0, [[3.7, 5.3, "door"]]], [4.82, 0.07, 4.82, 5.2, 0, [[0.15, 1.0, "door"]]], [3.6, 5.2, 4.82, 5.2, 0, []],
+    ],
+  ];
+  // devices: real entity ids and names, placed where they are in the house ([x, z, height in metres])
+  /* Your devices come from a settings list, not from this code: devices.json beside this page here,
+     and in Home Assistant the Floor Map app's Configuration tab. Each entry: entity, name, kind, room, x, z (metres on the plan)
+     and optional height, face, colour, can_colour, icon, group, related, power, power_on, power_off, power_either and actions. */
+  const KINDS = new Set(["light", "grow", "ac", "dyson", "tv", "screen", "speaker", "plug", "router", "vacuum", "dishwasher", "dryer", "projector", "camera", "battery", "garagedoor"]);
+  const FACES = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }, DEF_H = { light: 2.4, ac: 2.2, camera: 2.3, speaker: 0.8, screen: 1.0, plug: 0.3, router: 1.0, tv: 1.0 };
+  const csv = (v) => String(v || "").split(",").map((x) => x.trim()).filter(Boolean);
+  const REL_CFG = {}, POWER_CFG = {}, ACTS = {};
+  const DEV = CFG.filter((c) => c && typeof c.entity === "string" && c.entity.includes(".") && KINDS.has(c.kind)).map((c) => {
+    const kind = c.kind, room = c.room || "lounge", hgt = Number(c.height ?? DEF_H[kind] ?? 0), d = { id: c.entity.trim(), name: c.name || c.entity, kind, room, at: [Number(c.x) || 0, Number(c.z) || 0, hgt] };
+    if (!["speaker", "camera", "battery", "garagedoor", "vacuum"].includes(kind)) d.on = false; /* these report a state rather than on or off */
+    if (FACES[c.face]) d.face = FACES[c.face]; if (room === "out") d.outside = true;
+    d.tint = c.colour || (kind === "grow" ? "#e08cff" : "#ffd28a"); if (c.can_colour) d.canColour = true; if (c.group) d.group = csv(c.group); if (c.icon) d.icon = c.icon;
+    if (kind === "screen" && hgt > 1.5) d.cutY = hgt - 0.46; /* a screen up on a cupboard or fridge stays in view in the cut-away */
+    if (kind === "vacuum") d.state = "docked"; if (kind === "garagedoor") d.state = "closed"; if (kind === "ac") d.mode = "heat_cool";
+    const rel = {}; csv(c.related).forEach((p) => { const k = p.indexOf("="); if (k > 0) rel[p.slice(0, k).trim()] = p.slice(k + 1).trim(); }); if (c.power) rel.pwr = c.power.trim(); if (Object.keys(rel).length) REL_CFG[d.id] = rel;
+    if (c.power_on || c.power_off) POWER_CFG[d.id] = { either: !!c.power_either, on: c.power_on, off: c.power_off };
+    ACTS[d.id] = String(c.actions || "").split(";").map((x) => x.trim()).filter((x) => x.includes("=")).map((x) => { const k = x.lastIndexOf("="), lab = x.slice(0, k).trim(), ent = x.slice(k + 1).trim(), [head, full] = lab.split("|").map((y) => y.trim()), sl = head.indexOf("/");
+      return { group: sl > 0 ? head.slice(0, sl).trim() : "", short: sl > 0 ? head.slice(sl + 1).trim() : head, full: full || (sl > 0 ? head.slice(sl + 1).trim() : head), ent }; });
+    return d; });
+  /* the action for an entity named in settings: run a script or scene, press a button, trigger an automation, otherwise switch it */
+  const svcFor = (e, on) => { const dom = String(e).split(".")[0]; if (dom === "script" || dom === "scene") return [dom, "turn_on", null, e]; if (dom === "button" || dom === "input_button") return [dom, "press", null, e]; if (dom === "automation") return ["automation", "trigger", null, e];
+    return [["switch", "input_boolean", "light", "fan", "media_player", "climate"].includes(dom) ? dom : "homeassistant", on === undefined ? "toggle" : on ? "turn_on" : "turn_off", null, e]; };
+  const roomOf = (f, x, z) => ROOMS.find((R) => R.f === f && R.r.some(([a, b, c, d]) => x >= a && x <= c && z >= b && z <= d));
+  // where you've moved things to, kept in this browser
+  const POS_KEY = "unit1-floor-map-layout";
+  const RENAMED = {}; /* old ids to carry saved positions across, if a device is renamed in Home Assistant */
+  const START = {"devices":{},"furniture":{"bike":{"dx":0.75,"dz":0.7,"rot":0,"sx":1,"sz":1},"couch":{"dx":-0.05,"dz":-0.5,"rot":0,"sx":1,"sz":1},"desk":{"dx":0.05,"dz":0.6,"rot":0,"sx":1,"sz":1},"desk-chair":{"dx":-0.4,"dz":0.6,"rot":0,"sx":1,"sz":1},"futon":{"dx":-0.95,"dz":0.05,"rot":0,"sx":1,"sz":0.8709677379659755},"garage-table":{"dx":0.2,"dz":-0.85,"rot":0,"sx":1,"sz":1},"lap-table":{"dx":-0.75,"dz":0.1,"rot":0,"sx":1,"sz":1},"ottoman":{"dx":-0.25,"dz":-1.45,"rot":0,"sx":1,"sz":1},"pouf":{"dx":-0.45,"dz":-1.1,"rot":0,"sx":0.6438483161929004,"sz":0.6527777915751485},"projector-stand":{"dx":-0.1,"dz":0.55,"rot":0,"sx":1,"sz":1},"shelf-timber":{"dx":0.2,"dz":0.7,"rot":0,"sx":1,"sz":0.5113636469545456}},"savedAt":1796959000000,"v":2};
+  const UNDO = [], REDO = []; // layout snapshots for Ctrl+Z and Ctrl+Shift+Z; kept across a rebuild of the view
+  let FEDIT = {}; // furniture edits by piece id: { dx, dz (metres), sx, sz (scale), rot (degrees) }
+  const layoutNow = () => { const devices = {}; DEV.forEach((d) => { devices[d.id] = { at: [d.at[0], d.at[1]], room: d.room, removed: !!d.removed, rot: d.rot || 0, sx: d.sx || 1, sz: d.sz || 1 }; }); return { v: 2, savedAt: Date.now(), devices, furniture: FEDIT, fixes: ["cosy-ac"] }; };
+  function applyLayout(o) { if (!o) return; const devs = o.v === 2 ? o.devices || {} : o; // version 1 was just the devices
+    Object.entries(RENAMED).forEach(([a, b]) => { if (devs[a] && !devs[b]) devs[b] = devs[a]; });
+    DEV.forEach((d) => { const v = devs[d.id]; if (!v || !v.at) return; d.at[0] = v.at[0]; d.at[1] = v.at[1]; if (v.room) d.room = v.room; d.removed = !!v.removed; d.rot = v.rot || 0; d.sx = v.sx || 1; d.sz = v.sz || 1; d.guess = false; });
+    FEDIT = o.v === 2 ? { ...(o.furniture || {}) } : {}; }
+  let syncT = 0, dbRef = null;
+  function savePos() { const L = layoutNow(); try { localStorage.setItem(POS_KEY, JSON.stringify(L)); } catch (e) {}
+    clearTimeout(syncT); syncT = setTimeout(() => { if (dbRef) dbRef.doc("layout/house").set(L).catch(() => {}); }, 700); }
+  applyLayout(JSON.parse(JSON.stringify(START))); /* where you'd placed everything, saved from Landfall valley on 11 December */
+  try { applyLayout(JSON.parse(localStorage.getItem(POS_KEY) || "null")); } catch (e) {}
+  // the artifact's storage: newer wins; your earlier moves are uploaded the first time
+  (async () => { try { if (!window.claude || !window.claude.use) return; const db = await window.claude.use("db"); if (!db) return; dbRef = db;
+    const snap = await db.doc("layout/house").get(), local = (() => { try { return JSON.parse(localStorage.getItem(POS_KEY) || "null"); } catch (e) { return null; } })();
+    if (snap.exists) { const remote = snap.data(); if (!local || (remote.savedAt || 0) > (local.savedAt || 0)) { applyLayout(JSON.parse(JSON.stringify(remote))); try { localStorage.setItem(POS_KEY, JSON.stringify(remote)); } catch (e) {} if (window.HOUSE_REBUILD) window.HOUSE_REBUILD(); } else if ((local.savedAt || 1) !== (remote.savedAt || 0)) db.doc("layout/house").set(local.v === 2 ? local : layoutNow()).catch(() => {}); }
+    else if (!(snap.metadata && snap.metadata.fromCache) && local) db.doc("layout/house").set(local.v === 2 ? local : layoutNow()).catch(() => {}); } catch (e) {} })();
+  // ---- live states from Home Assistant, through your Home Assistant connector; without it the sample states above stay ----
+  // what goes with each device in Home Assistant: readings that explain its state, and the switch or script that really powers it
+  const REL = REL_CFG; /* what goes with each device: readings that explain its state, and the switch or script that really powers it */
+  let HS = {}; // every state from the last read, by entity
+  const S = (id) => ["script", "turn_on", null, "script." + id];
+  const POWER = {}; /* devices whose power goes through your own scripts or a separate switch */
+  Object.entries(POWER_CFG).forEach(([id, p]) => { POWER[id] = { either: p.either, on: () => svcFor(p.on || p.off, true),
+    off: () => { const a = svcFor(p.off || p.on, false), st = HS[id]; return id.startsWith("climate.") && st && st.state && st.state !== "off" ? [a, ["climate", "set_hvac_mode", { hvac_mode: "off" }]] : a; } }; });
+  const HA = "Home Assistant", LIVE = { mcp: null, status: "sample", at: 0, msg: "", flash: "", approve: false };
+  let liveHook = () => {};
+  const HA_IN = { entity_id: [...DEV.map((d) => d.id), ...Object.values(REL).flatMap((r) => Object.values(r))], fields: ["state", "attributes"], attribute_keys: ["hvac_action", "percentage", "oscillating", "brightness", "rgb_color", "supported_color_modes", "hvac_modes", "target_temp_step", "temperature", "current_temperature", "fan_mode", "fan_modes", "min_temp", "max_temp", "volume_level", "is_volume_muted", "media_title"] };
+  const cap = (s) => String(s ?? "").replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+  const MODE = { heat_cool: "Auto", auto: "Auto", fan_only: "Fan", dry: "Dry", heat: "Heat", cool: "Cool" }, modeName = (m) => MODE[m] || cap(m);
+  const rgbHex = (c) => "#" + c.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0")).join("");
+  const hexRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  function applyStates(states) { HS = states;
+    DEV.forEach((d) => { const s = states[d.id]; d.missing = !s; d.unavail = !!s && (s.state === "unavailable" || s.state === "unknown"); if (!s || d.unavail) return;
+      const a = s.attributes || {}, st = s.state, dom = d.id.split(".")[0];
+      if (dom === "light") { d.on = st === "on"; if (a.brightness != null) d.bri = Math.round((a.brightness / 255) * 100); if (Array.isArray(a.supported_color_modes)) d.noDim = a.supported_color_modes.every((m) => m === "onoff"); if (Array.isArray(a.rgb_color) && d.canColour) d.tint = rgbHex(a.rgb_color); }
+      else if (dom === "switch") d.on = st === "on";
+      else if (dom === "climate") { d.on = st !== "off"; d.mode = st; if (st !== "off") d.lastMode = st; d.temp = a.temperature; d.cur = a.current_temperature; d.fan = a.fan_mode; d.modes = a.hvac_modes; d.fans = a.fan_modes; d.tmin = a.min_temp; d.tmax = a.max_temp; d.step = a.target_temp_step; d.action = a.hvac_action; }
+      else if (dom === "vacuum") d.state = st;
+      else if (dom === "media_player") { d.state = st; if (d.on !== undefined) d.on = !["off", "standby"].includes(st); if (a.volume_level != null) d.vol = Math.round(a.volume_level * 100); d.muted = !!a.is_volume_muted; d.title = a.media_title || ""; }
+      else if (dom === "sensor" && d.kind === "battery") { const v = parseFloat(st); if (!isNaN(v)) DATA.power.battery = Math.round(v); }
+      else if (dom === "binary_sensor") d.state = st === "on" ? "open" : "closed";
+      else if (dom === "camera") d.state = st;
+      const rel = REL[d.id] || {}, ps = rel.pwr && states[rel.pwr];
+      if (ps && ps.state !== "unavailable" && ps.state !== "unknown") d.on = POWER[d.id] && POWER[d.id].either ? !!d.on || ps.state === "on" : ps.state === "on";
+      if (rel.dome) d.dome = (states[rel.dome] || {}).state === "on"; if (rel.laser) d.laser = (states[rel.laser] || {}).state === "on";
+      if (rel.fan) { const f = states[rel.fan]; if (f && f.attributes) { d.pct = f.attributes.percentage; d.osc = !!f.attributes.oscillating; } } });
+  }
+  function setLive(status, at, msg) { LIVE.status = status; if (at) LIVE.at = at; LIVE.msg = msg || ""; liveHook(); }
+  const FIX = { needs_reauth: "Open this map from its Floor map dashboard in Home Assistant.", server_not_connected: "Open this map from its Floor map dashboard in Home Assistant.", server_not_found: "Open this map from its Floor map dashboard in Home Assistant.",
+    selection_required: "Choose which Home Assistant connector this page should use.", not_in_manifest: "Home Assistant is turned off for this page.", blocked_by_policy: "Home Assistant isn't available to this page.", approval_required: "Home Assistant needs your approval for this page." };
+  function haError(err, label) { const code = err && err.code, m = (err && err.message) || "";
+    if (label) { // an action that didn't go through
+      LIVE.flash = code === "server_unavailable" || code === "upstream_error" ? `Not sure "${label}" went through; checking Home Assistant.` : code === "approval_required" ? `"${label}" wasn't allowed.` : code === "tool_error" ? `Home Assistant refused "${label}"${m ? ": " + m.slice(0, 140) : "."}` : FIX[code] || `Couldn't do "${label}" (${code || "error"}).`;
+      clearTimeout(LIVE.ft); LIVE.ft = setTimeout(() => { LIVE.flash = ""; liveHook(); }, 7000); liveHook(); return; }
+    if (FIX[code]) { LIVE.approve = code === "approval_required"; setLive("off", 0, FIX[code]); return; } // a permission problem: stop showing states it can't vouch for
+    if (["not_granted", "capability_disabled", "capability_removed"].includes(code)) { setLive("sample"); return; }
+    if (code === "held_export") { if (m) setLive("off", 0, m); else setLive("sample"); return; }
+    if (LIVE.at) setLive("stale", 0); else setLive("off", 0, "Can't reach Home Assistant right now."); } // passing trouble: keep the last states
+  const readStates = (r) => { const p = (r && r.payload) || {}; return (p.data || p).states; };
+  function haApprove() { if (!LIVE.mcp) return; LIVE.mcp.callTool(HA, "ha_get_state", HA_IN).then((r) => { const s = readStates(r); if (s) { applyStates(s); LIVE.approve = false; setLive("live", Date.now()); } }).catch((e) => haError(e)); }
+  async function haDo(d, svc, label) { if (!LIVE.mcp) return true; const [domain, service, data, target] = svc; // no connector: the change stays a preview
+    try { await LIVE.mcp.callTool(HA, "ha_call_service", { domain, service, entity_id: target || d.id, data: data || null, wait: false }); return true; }
+    catch (e) { haError(e, label); return !!e && (e.code === "server_unavailable" || e.code === "upstream_error"); } // unsure: the re-read below settles it
+    finally { setTimeout(() => LIVE.mcp.invalidate(HA, "ha_get_state").catch(() => {}), 1500); } }
+  (async () => { try { if (!window.claude || !window.claude.use) return; const mcp = await window.claude.use("mcp"); if (!mcp) return; LIVE.mcp = mcp; setLive("connecting");
+    mcp.watchTool(HA, "ha_get_state", HA_IN, (ev) => { if (ev.type === "error") { haError(ev.error); return; }
+      const s = readStates(ev.result); if (!s) { if (LIVE.at) setLive("stale", 0); else setLive("off", 0, "Home Assistant answered in a way this map can't read."); return; }
+      applyStates(s); LIVE.approve = false; setLive("live", ev.result.cache ? ev.result.cache.storedAt : Date.now()); }, { refetchInterval: 30000, cache: { staleTime: 15000, gcTime: 600000 } });
+  } catch (e) {} })();
+  function placePiece(outer) { const P = outer.userData.piece, e = FEDIT[P.id] || {}; outer.position.x = P.base[0] + (e.dx || 0) * P.S; outer.position.z = P.base[1] + (e.dz || 0) * P.S; outer.rotation.y = ((e.rot || 0) * Math.PI) / 180; outer.scale.set(e.sx || 1, 1, e.sz || 1); }
+
+  /** Build one floor's shell, furniture and devices into g. S: units per metre; cut: the dollhouse version. */
+  function build(S, cut, mats, plan = false) {
+    const root = new THREE.Group(), floors = [new THREE.Group(), new THREE.Group()], devMeshes = [];
+    floors.forEach((fg) => root.add(fg));
+    const WALL_H = cut ? 1.05 : FLOOR_H, wallCol = ["#f1ead8", "#f1ead8"], extCol = ["#8a4f3c", "#d3cfc7"]; // cream inside; brick outside downstairs, as on the garage front
+    const rect = (g, x0, z0, x1, z1, y0, h, color, o = {}) => { const m = box((x1 - x0) * S, h * S, (z1 - z0) * S, color, ((x0 + x1) / 2) * S, (y0 + h / 2) * S, ((z0 + z1) / 2) * S, { jitter: 0.03, ...o }); g.add(m); return m; };
+    // a box with softly rounded edges and corners: most of the furniture is built from these
+    const rrShape = (w, d, r) => { const s = new THREE.Shape(), x = -w / 2, y = -d / 2; s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r); s.lineTo(x + w, y + d - r); s.quadraticCurveTo(x + w, y + d, x + w - r, y + d);
+      s.lineTo(x + r, y + d); s.quadraticCurveTo(x, y + d, x, y + d - r); s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y); return s; };
+    const rr = (g, x0, z0, x1, z1, y0, h, r, mat) => { const w = (x1 - x0) * S, d = (z1 - z0) * S, H = h * S, b = Math.max(0.001, Math.min(r * S * 0.55, H / 2 - 0.001, w / 3, d / 3)), iw = w - 2 * b, id = d - 2 * b, cr = Math.max(0.001, Math.min(r * S - b, iw / 2 - 0.001, id / 2 - 0.001));
+      const geo = new THREE.ExtrudeGeometry(rrShape(iw, id, cr), { depth: Math.max(0.001, H - 2 * b), bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelSegments: HQ ? 3 : 1, curveSegments: HQ ? 5 : 2 });
+      geo.rotateX(-Math.PI / 2); geo.translate(0, b, 0); const m = new THREE.Mesh(geo, mat); m.position.set(((x0 + x1) / 2) * S, y0 * S, ((z0 + z1) / 2) * S); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
+    const cush = (g, x, z, y, w, d, rot, color, h = 0.13) => { const sub = new THREE.Group(); rr(sub, -w / 2, -d / 2, w / 2, d / 2, 0, h, Math.min(w, d) * 0.38, typeof color === "string" ? CUSH(color) : color); sub.position.set(x * S, y * S, z * S); sub.rotation.y = rot; g.add(sub); return sub; };
+    const ring = (g, x, z, y, r) => { const m = new THREE.Mesh(new THREE.TorusGeometry(r * S, 0.005 * S, 4, 28), M2.ring); m.rotation.x = -Math.PI / 2; m.position.set(x * S, y * S, z * S); g.add(m); };
+    const plant = (g, x, z, y0, r, pot = "#ece8e0") => { const p = mesh(new THREE.CylinderGeometry(r * 0.55 * S, r * 0.45 * S, r * 0.9 * S, 16), pot); p.position.set(x * S, (y0 + r * 0.45) * S, z * S); g.add(p); const n = HQ ? 9 : 6;
+      for (let k = 0; k < n; k++) { const a = (k / n) * Math.PI * 2 + hash(x * 7, z * 3 + k), L = r * (1 + hash(k, x * 5) * 0.7), lf = new THREE.Mesh(LEAFGEO, k % 2 ? M2.leaf : M2.leaf2);
+        lf.scale.set(L * S, 0.06 * S, L * 0.42 * S); lf.rotation.set(0, -a, 0.3); lf.position.set((x + Math.cos(a) * L * 0.45) * S, (y0 + r * 0.9 + 0.05 + hash(k, z) * r * 0.6) * S, (z + Math.sin(a) * L * 0.45) * S); lf.castShadow = true; g.add(lf); } };
+    const cyl = (g, x, z, y0, r, h, color, o = {}) => { const m = mesh(new THREE.CylinderGeometry(r * S, r * S, h * S, 14), color, { jitter: 0.02, ...o }); m.position.set(x * S, (y0 + h / 2) * S, z * S); g.add(m); return m; };
+    // floors and room slabs
+    ROOMS.forEach((R) => R.r.forEach(([a, b, c, d]) => rect(floors[R.f], a - 0.06, b - 0.06, c + 0.06, d + 0.06, -0.12, 0.12, R.floor, FLOORS[R.id] ? { mat: FLOORS[R.id][0], tile: FLOORS[R.id][1] * S } : { seed: 3, wood: R.floor === "#94583a" })));
+    if (!cut && !plan) { rect(floors[1], 0, 0, 8.2, 5.2, -0.25, 0.25, "#e8dcc4"); rect(floors[1], 0, 5.2, 4.82, 7.0, -0.25, 0.25, "#e8dcc4"); } // the floor between storeys
+    // walls, with door, window and glass openings
+    WALLS.forEach((list, f) => list.forEach(([x1, z1, x2, z2, ext, open]) => {
+      const L = Math.hypot(x2 - x1, z2 - z1), ux = (x2 - x1) / L, uz = (z2 - z1) / L, t = ext ? E : I, ang = Math.atan2(-uz, ux);
+      const nx = -uz, nz = ux; // one side of the wall; windows light the room on whichever side is indoors
+      const seg = (s0, s1, y0, y1, color, o) => { if (s1 - s0 < 0.01 || y1 - y0 < 0.01) return; const m = box((s1 - s0) * S, (y1 - y0) * S, t * S, color, 0, 0, 0, { jitter: 0.02, ...o });
+        m.position.set((x1 + ux * (s0 + s1) / 2) * S, ((y0 + y1) / 2) * S, (z1 + uz * (s0 + s1) / 2) * S); m.rotation.y = ang; if (color === col && !cut) wallFinish(m, s1 - s0, y1 - y0, y0); floors[f].add(m); return m; };
+      const col = ext && !cut ? extCol[f] : wallCol[f];
+      if (plan) { const ao = new THREE.Mesh(AOGEO, AOM); ao.scale.set(L * S, 1, S); ao.position.set(((x1 + x2) / 2) * S, 0.004 * S, ((z1 + z2) / 2) * S); ao.rotation.y = ang; ao.renderOrder = 1; floors[f].add(ao); } // soft shade along both sides of the wall
+      // which side is indoors: paint there; brick or render on the outside of an exterior wall; white skirting along each painted side
+      const inPos = !!roomOf(f, (x1 + x2) / 2 + nx * 0.4, (z1 + z2) / 2 + nz * 0.4), outerM = f === 0 ? BRICKM : RENDERM;
+      const wallFinish = (m, L2, H2, y0) => { const pos = ext && !inPos ? outerM : PAINTM, neg = ext && inPos ? outerM : PAINTM;
+        m.material = [PAINTM, PAINTM, CAPM, CAPM, pos, neg]; uvWall(m.geometry, L2, H2, t, y0);
+        if (y0 === 0 && plan) (ext ? [inPos ? 1 : -1] : [1, -1]).forEach((sd) => { const sk = box(L2 * S, 0.08 * S, 0.012 * S, "#fff", 0, 0, 0, { mat: SKIRTM }); sk.position.set(m.position.x + nx * sd * (t / 2 + 0.006) * S, 0.04 * S, m.position.z + nz * sd * (t / 2 + 0.006) * S); sk.rotation.y = ang; floors[f].add(sk); }); };
+      let s = 0; const cuts = open.slice().sort((a, b) => a[0] - b[0]);
+      for (const [o0, o1, kind] of cuts) {
+        seg(s, o0, 0, WALL_H, col);
+        const mx = x1 + ux * (o0 + o1) / 2, mz = z1 + uz * (o0 + o1) / 2, R = roomOf(f, mx + nx * 0.4, mz + nz * 0.4) || roomOf(f, mx - nx * 0.4, mz - nz * 0.4);
+        const glass = (R && mats.glass[R.id]) || mats.glass._;
+        if (kind === "win") { seg(o0, o1, 0, Math.min(0.9, WALL_H), col); seg(o0, o1, 0.9, 0.97, "#f4f1e8"); if (!cut) { seg(o0, o1, 2.1, WALL_H, col); const gl = seg(o0, o1, 0.97, 2.1, "#ffffff"); gl.material = glass; } }
+        else if (kind === "glass") { if (!cut) { seg(o0, o1, 2.3, WALL_H, col); const gl = seg(o0, o1, 0.02, 2.3, "#ffffff"); gl.material = glass; for (let q = o0; q <= o1 + 0.01; q += (o1 - o0) / 3) seg(q - 0.03, q + 0.03, 0, 2.3, "#3f454c"); } else seg(o0, o1, 0, 0.05, "#3f454c"); }
+        else if (kind === "stair") seg(o0, o1, 0, 1.45, col); // the laundry wall stops beneath the stair instead of running through it
+        else if (kind === "door") { if (!cut) seg(o0, o1, 2.1, WALL_H, col); if (ext && !cut) seg(o0, o1, 0, 2.1, "#76593b", { wood: true }); }
+        else if (kind === "garage") { if (!cut) { seg(o0, o1, 2.2, WALL_H, col); for (let y = 0; y < 2.2; y += 0.22) seg(o0, o1, y, y + 0.2, "#eceeea", { metal: true }); } else seg(o0, o1, 0, 0.08, "#91968f"); }
+        s = o1;
+      }
+      seg(s, L, 0, WALL_H, col);
+      if (cut) seg(0, L, WALL_H, WALL_H + 0.02, "#6a5d66"); // a dark cap where the wall is cut, so it reads as a section
+    }));
+    // stairs: up from the entry towards the landing
+    for (let k = 0; k < 14; k++) { const z1 = 5.17 - k * 0.255, h = (k + 1) * (FLOOR_H / 14); if (cut && h > 1.6) break; // open treads, so the space underneath (Dee's dock) shows
+      rect(floors[0], 3.7, z1 - 0.27, 4.72, z1, h - 0.05, 0.05, "#b98a5e", { wood: true }); if (k < 3) rect(floors[0], 3.7, z1 - 0.255, 4.72, z1, 0, h - 0.05, "#b98a5e", { wood: true }); }
+    { const L = 14 * 0.255, rise = FLOOR_H, n = cut ? 8 / 14 : 1; [3.72, 4.7].forEach((x) => { const st = box(0.05 * S, 0.25 * S, (L * n + 0.3) * S, "#76593b", 0, 0, 0, { wood: true }); st.rotation.x = Math.atan2(rise, L); st.position.set(x * S, ((rise * n) / 2) * S, (5.17 - (L * n) / 2) * S); floors[0].add(st); }); }
+    if (!cut) { const L = 14 * 0.255, rise = FLOOR_H, a = Math.atan2(rise, L), Lh = 2.3, RAIL = matFor("#c98a4a", { wood: true }), len = Math.hypot(Lh, (Lh * rise) / L);
+      const hr = box(0.06 * S, 0.05 * S, len * S, "#fff", 4.68 * S, (0.92 + (Lh / 2) * (rise / L)) * S, (5.17 - Lh / 2) * S, { mat: RAIL }); hr.rotation.x = a; floors[0].add(hr); // the timber handrail, up to where the ceiling meets it
+      for (let k = 0; k < 14; k++) { const z = 5.17 - (k + 0.5) * 0.255, h = (k + 1) * (rise / 14), top = (rise * (5.17 - z)) / L + 0.9; if (5.17 - z > Lh) break;
+        const b = mesh(new THREE.CylinderGeometry(0.009 * S, 0.009 * S, (top - h) * S, 6), "#c2c5c9", { mat: M2.steel }); b.position.set(4.68 * S, ((h + top) / 2) * S, z * S); floors[0].add(b); } // stainless balusters, one per tread
+      rr(floors[0], 4.62, 5.12, 4.75, 5.25, 0, 1.0, 0.01, M2.white); } // the white newel post at the foot
+    // ---- furniture, from your photos: each item a named piece that Edit furniture can move, resize and turn ----
+    const G0 = floors[0], G1 = floors[1], CAB = "#b8aba0", TOP = "#e8e2d6", pieces = [];
+    const piece = (G, id, name, fn) => { const inner = new THREE.Group(); fn(inner); const bb = new THREE.Box3().setFromObject(inner), c = bb.getCenter(new THREE.Vector3());
+      const outer = new THREE.Group(); outer.position.set(c.x, 0, c.z); inner.position.set(-c.x, 0, -c.z); outer.add(inner);
+      if (plan || cut) { const sh = new THREE.Mesh(BLOBGEO, BLOBM); sh.scale.set((bb.max.x - bb.min.x) * 1.52 + 0.1 * S, 1, (bb.max.z - bb.min.z) * 1.52 + 0.1 * S); sh.position.set(c.x, 0.006 * S, c.z); sh.renderOrder = 1; inner.add(sh); } // its contact shadow
+      outer.userData.piece = { id, name, base: [c.x, c.z], size: [(bb.max.x - bb.min.x) / S, (bb.max.z - bb.min.z) / S], top: bb.max.y / S, S }; placePiece(outer); G.add(outer); pieces.push(outer); return outer; };
+    // kitchen
+    const OAK = matFor("#cfa774", { wood: true }), GOLD = matFor("#c98a3c", { wood: true }), DARK = matFor("#7a4320", { wood: true }), PINE = matFor("#e7d6b8", { wood: true }), ORANGE = matFor("#b9622a", { wood: true });
+    piece(G0, "fridge", "Fridge", (g) => { rr(g, 5.6, 0.16, 6.18, 0.8, 0, cut ? 1.3 : 1.75, 0.05, M2.white); if (!cut && !plan) rect(g, 5.6, 0.16, 6.18, 0.6, 1.8, 0.6, CAB); });
+    piece(G0, "bench-back", "Kitchen bench (back)", (g) => { rect(g, 6.2, 0.16, 8.08, 0.72, 0, 0.87, "#fff", { mat: M2.taupe }); rr(g, 6.18, 0.14, 8.08, 0.77, 0.87, 0.04, 0.012, M2.stone);
+      rect(g, 6.95, 0.24, 7.42, 0.6, 0.875, 0.04, "#fff", { mat: M2.darkSteel }); cyl(g, 7.18, 0.2, 0.91, 0.018, 0.28, "#fff", { mat: M2.steel }); // sink and tap
+      rr(g, 6.28, 0.2, 6.56, 0.5, 0.91, 0.34, 0.03, M2.steel); cyl(g, 7.7, 0.38, 0.91, 0.09, 0.22, "#fff", { mat: M2.blackTop }); cyl(g, 7.92, 0.3, 0.91, 0.06, 0.18, "#fff", { mat: M2.white }); // coffee machine, kettle, canister
+      if (!cut && !plan) rect(g, 6.2, 0.16, 8.08, 0.5, 1.5, 0.7, CAB); });
+    piece(G0, "bench-side", "Kitchen bench (cooktop)", (g) => { rect(g, 7.5, 0.75, 8.08, 2.2, 0, 0.87, "#fff", { mat: M2.taupe }); rr(g, 7.47, 0.75, 8.1, 2.2, 0.87, 0.04, 0.012, M2.stone);
+      rr(g, 7.6, 0.85, 8.0, 1.45, 0.91, 0.012, 0.02, M2.glassTop); [[7.7, 0.98], [7.9, 0.98], [7.7, 1.3], [7.9, 1.3]].forEach(([x, z]) => ring(g, x, z, 0.925, 0.07)); cyl(g, 7.9, 0.98, 0.925, 0.13, 0.2, "#fff", { mat: M2.blackTop }); // cooktop and the pressure cooker
+      rr(g, 7.62, 1.6, 7.98, 1.92, 0.91, 0.03, 0.01, PINE); plant(g, 7.82, 2.05, 0.91, 0.14); });
+    piece(G0, "side-table", "Side table and plants", (g) => { cyl(g, 7.3, 2.55, 0.5, 0.22, 0.025, "#fff", { mat: M2.white }); [0, 2.1, 4.2].forEach((a) => cyl(g, 7.3 + Math.cos(a) * 0.19, 2.55 + Math.sin(a) * 0.19, 0, 0.008, 0.5, "#fff", { mat: M2.white })); plant(g, 7.22, 2.5, 0.525, 0.14); plant(g, 7.4, 2.64, 0.525, 0.1); });
+    piece(G0, "drop-table", "Drop-leaf table", (g) => { rr(g, 5.56, 2.35, 6.02, 3.1, 0.74, 0.025, 0.01, PINE); rect(g, 5.6, 2.55, 5.98, 2.9, 0, 0.74, "#e7d6b8", { wood: true }); cyl(g, 5.75, 2.5, 0.765, 0.12, 0.05, "#fff", { mat: M2.glass }); cush(g, 5.75, 2.5, 0.78, 0.16, 0.05, 0.6, "#e8c33a", 0.04); rr(g, 5.8, 2.75, 5.95, 2.9, 0.765, 0.12, 0.01, CUSH("#d23b2e")); });
+    // lounge
+    const COUCH = "#3d5a4a";
+    piece(G0, "couch", "Couch", (g) => { const UP = VEL("#2f4a3c", 0.85), UP2 = VEL("#37564a", 0.8); // deep green upholstery, tailored
+      [[4.8, 3.75], [5.5, 3.75], [4.8, 5.6], [5.5, 5.6]].forEach(([x, z]) => rect(g, x, z, x + 0.05, z + 0.05, 0, 0.1, "#5a3a22", { wood: true })); // timber feet
+      rr(g, 4.75, 3.7, 5.6, 5.7, 0.1, 0.3, 0.04, UP); rr(g, 4.75, 3.7, 4.97, 5.7, 0.1, 0.72, 0.08, UP); [3.7, 5.5].forEach((z) => rr(g, 4.75, z, 5.6, z + 0.2, 0.1, 0.52, 0.09, UP)); // base, back, rolled arms
+      [3.9, 4.44, 4.97].forEach((z) => { rr(g, 4.97, z + 0.01, 5.58, z + 0.52, 0.4, 0.14, 0.07, UP2); rr(g, 4.96, z + 0.02, 5.12, z + 0.51, 0.52, 0.36, 0.07, UP2); }); // three seat and three back cushions
+      cush(g, 5.22, 4.2, 0.56, 0.4, 0.36, 0.3, "#7f9cc9"); cush(g, 5.2, 5.25, 0.56, 0.4, 0.36, -0.3, "#6d5b8a"); rr(g, 4.78, 5.48, 5.58, 5.72, 0.62, 0.035, 0.015, SM("#c49a45", 0.9)); }); // blue and purple cushions, an ochre throw folded over the arm
+    piece(G0, "ottoman", "Ottoman", (g) => { rr(g, 5.72, 3.52, 6.38, 4.23, 0.02, 0.32, 0.04, M2.knit); rr(g, 5.75, 3.55, 6.35, 4.2, 0, 0.42, 0.07, M2.knit); });
+    piece(G0, "table", "Dining table", (g) => { rr(g, 6.0, 5.85, 7.1, 6.75, 0.7, 0.05, 0.015, GOLD); [[6.04, 5.89], [7.0, 5.89], [6.04, 6.65], [7.0, 6.65]].forEach(([x, z]) => rect(g, x, z, x + 0.06, z + 0.06, 0, 0.7, "#c98a3c", { wood: true }));
+      rect(g, 6.15, 6.0, 6.45, 6.22, 0.75, 0.004, "#f4f1e8"); rect(g, 6.5, 5.95, 6.8, 6.17, 0.75, 0.004, "#f4f1e8"); rr(g, 6.22, 6.35, 6.52, 6.58, 0.75, 0.02, 0.01, CUSH("#2f5b3a")); // papers and a notebook
+      cyl(g, 6.72, 6.48, 0.75, 0.05, 0.2, "#fff", { mat: CUSH("#e0503a") }); cyl(g, 6.95, 6.2, 0.75, 0.07, 0.16, "#fff", { mat: M2.white }); rr(g, 6.62, 5.96, 6.98, 6.32, 0.75, 0.15, 0.06, CUSH("#c9a77a")); }); // tape, the watering can, a parcel
+    [[6.25, 5.5, 0], [6.85, 5.5, 0], [5.75, 6.3, Math.PI / 2], [7.35, 6.0, -Math.PI / 2]].forEach(([x, z, r], k) => piece(G0, "chair-" + (k + 1), "Dining chair " + (k + 1), (g) => { const sub = new THREE.Group(); sub.position.set(x * S, 0, z * S); sub.rotation.y = r; g.add(sub);
+      rr(sub, -0.2, -0.2, 0.2, 0.2, 0.43, 0.04, 0.02, DARK); [[-0.18, -0.18], [0.15, -0.18], [-0.18, 0.15], [0.15, 0.15]].forEach(([a, b]) => rect(sub, a, b, a + 0.03, b + 0.03, 0, 0.43, "#7a4320", { wood: true }));
+      rr(sub, -0.21, -0.23, 0.21, -0.18, 0.82, 0.07, 0.015, DARK); [-0.18, -0.08, 0.02, 0.12].forEach((a) => rect(sub, a, -0.215, a + 0.05, -0.195, 0.45, 0.38, "#7a4320", { wood: true })); })); // slat backs, as in your photo
+    piece(G0, "bookcase", "Bookcase", (g) => { const H = cut ? 1.0 : 1.8; rr(g, 7.6, 6.65, 8.05, 6.98, 0, H, 0.01, OAK); [["#3b4a6b", 7.64], ["#8a2f2a", 7.7], ["#d9c27a", 7.75]].forEach(([c, x], k) => rect(g, x, 6.7, x + 0.05, 6.93, H, 0.2 - k * 0.04, c)); plant(g, 7.95, 6.81, H, 0.1); });
+    piece(G0, "pots", "Pot plants", (g) => { plant(g, 5.25, 6.82, 0, 0.2); plant(g, 5.65, 6.85, 0, 0.16, "#b8653a"); plant(g, 6.05, 6.86, 0, 0.13); });
+    // laundry
+    piece(G0, "washer", "Washing machine", (g) => { rr(g, 3.7, 2.3, 4.32, 2.98, 0, 0.85, 0.03, M2.white); cyl(g, 4.01, 2.64, 1.71, 0.24, 0.22, "#fff", { mat: CUSH("#f1ede4") }); }); // the basket sits up on the dryer
+    piece(G0, "bins", "Laundry bins", (g) => { rr(g, 4.42, 2.6, 4.72, 2.95, 0, 0.5, 0.03, CUSH("#5c6064")); rr(g, 4.78, 2.65, 5.08, 2.98, 0, 0.45, 0.03, CUSH("#2a2c2f")); });
+    // garage
+    piece(G0, "shelf-metal", "Metal shelving", (g) => { const H = cut ? 1.0 : 2.0; [0.4, 1.9, 3.4, 4.9, 6.37].forEach((z) => [0.16, 0.57].forEach((x) => rect(g, x, z, x + 0.03, z + 0.03, 0, H, "#1f2124", { metal: true })));
+      [0.3, 0.9, 1.5, H].forEach((y) => rect(g, 0.15, 0.4, 0.6, 6.4, y - 0.03, 0.03, "#2b2e32", { metal: true }));
+      for (let k = 0; k < 11; k++) { const z = 0.46 + k * 0.54; rr(g, 0.18, z, 0.57, z + 0.48, H, 0.3, 0.008, M2.card); rect(g, 0.3, z + 0.2, 0.45, z + 0.28, H + 0.3, 0.002, "#f4f1e8"); } }); // boxes tidied into one neat row, each labelled
+    piece(G0, "shelf-timber", "Timber shelves", (g) => { const H = cut ? 1.0 : 2.0; rr(g, 3.47, 0.4, 3.5, 4.8, 0, H, 0.005, ORANGE); [0.4, 4.77].forEach((z) => rr(g, 3.05, z, 3.5, z + 0.03, 0, H, 0.005, ORANGE)); rr(g, 3.05, 0.4, 3.5, 4.8, H - 0.03, 0.03, 0.005, ORANGE);
+      for (let k = 0; k < 14; k++) cyl(g, 3.15 + hash(k, 1) * 0.25, 0.52 + k * 0.3, H, 0.035 + hash(k, 2) * 0.03, 0.14 + hash(k, 3) * 0.16, ["#e8e4dc", "#2e7fd0", "#f2c12e", "#3aa35a", "#e0503a", "#f4f1e8"][k % 6]); }); // bottles and sprays on top
+    piece(G0, "garage-table", "Charging table", (g) => { rr(g, 2.6, 5.35, 3.35, 5.95, 0.72, 0.03, 0.01, M2.white); [[2.62, 5.37], [3.3, 5.37], [2.62, 5.9], [3.3, 5.9]].forEach(([x, z]) => rect(g, x, z, x + 0.04, z + 0.04, 0, 0.72, "#d9ddc6"));
+      rr(g, 2.7, 5.45, 2.95, 5.62, 0.75, 0.05, 0.01, M2.blackTop); rr(g, 3.0, 5.5, 3.25, 5.8, 0.75, 0.04, 0.01, M2.blackTop); cyl(g, 2.75, 6.5, 0, 0.05, 1.0, "#f2c12e"); cyl(g, 3.15, 6.5, 0, 0.05, 1.0, "#f2c12e"); }); // chargers, and the yellow bollards
+    piece(G0, "garage-stuff", "Bucket, chair and mat", (g) => { // the boxes on the floor are cleared away
+      cyl(g, 1.95, 1.55, 0, 0.16, 0.3, "#fff", { mat: CUSH("#2f7fd6") }); rr(g, 1.75, 2.5, 2.25, 2.95, 0.35, 0.04, 0.04, CUSH("#1c1c1f")); rr(g, 1.75, 2.85, 2.25, 2.95, 0.35, 0.5, 0.03, CUSH("#1c1c1f")); rr(g, 2.05, 1.9, 2.75, 2.4, 0, 0.012, 0.01, CUSH("#b59a74")); }); // the bucket, the folding chair, the doormat
+    piece(G0, "bike", "Bicycle", (g) => { const b = new THREE.Group(); [[0, 0], [1.05, 0]].forEach(([x]) => { const w = mesh(new THREE.TorusGeometry(0.33 * S, 0.035 * S, 5, 18), "#2b2230", { jitter: 0 }); w.position.set(x * S, 0.35 * S, 0); b.add(w); });
+      [[0.25, 0.55, 0.62, -0.5], [0.75, 0.58, 0.55, 0.45], [0.52, 0.75, 0.6, 0], [0.55, 0.45, 0.85, 1.57]].forEach(([x, y, l, r]) => { const t2 = box(l * S, 0.04 * S, 0.04 * S, "#2b2230", x * S, y * S, 0); t2.rotation.z = r; b.add(t2); });
+      rect(b, 0.78, -0.05, 0.98, 0.05, 0.86, 0.05, "#2b2230"); rect(b, -0.05, -0.25, 0.05, 0.25, 0.95, 0.04, "#2b2230");
+      b.rotation.y = Math.PI / 2 + 0.25; b.position.set(1.7 * S, 0, 4.6 * S); g.add(b); });
+    // your bedroom
+    piece(G1, "bed", "Bed", (g) => { const BL = VEL("#b79ce4", 0.5, 0.8), BN = VEL("#1e2757", 0.5, 0.8); /* plain bamboo: one colour each, with a soft sheen */ rr(g, 5.65, 3.05, 7.15, 5.05, 0, 0.3, 0.03, M2.white); rr(g, 5.68, 3.08, 7.12, 5.02, 0.3, 0.22, 0.08, BL); // white base, lilac sheets
+      rr(g, 5.6, 2.98, 7.2, 4.38, 0.46, 0.1, 0.06, BN); rr(g, 5.61, 4.2, 7.19, 4.38, 0.5, 0.075, 0.03, BL); // made: the navy doona pulled up smooth, the lilac sheet folded over its top
+      [6.03, 6.77].forEach((x) => cush(g, x, 4.79, 0.52, 0.66, 0.38, 0, BL, 0.15)); [6.03, 6.77].forEach((x) => cush(g, x, 4.56, 0.58, 0.62, 0.34, 0, BN, 0.14)); }); // lilac pillows behind, navy in front
+    piece(G1, "bedside", "Bedside table", (g) => { rr(g, 4.98, 4.6, 5.5, 5.05, 0, 0.5, 0.01, OAK); rr(g, 5.02, 4.66, 5.3, 4.9, 0.5, 0.14, 0.01, CUSH("#5a2f22")); rr(g, 5.3, 4.75, 5.46, 4.98, 0.5, 0.12, 0.005, M2.white); });
+    piece(G1, "drawers", "Chest of drawers", (g) => { rr(g, 7.6, 0.9, 8.05, 1.75, 0, 1.1, 0.01, OAK); rr(g, 7.65, 1.0, 7.98, 1.4, 1.1, 0.015, 0.01, M2.darkSteel); cush(g, 7.82, 1.55, 1.1, 0.35, 0.25, 0.3, "#1b2238", 0.08); }); // the laptop and a jumper on top
+    piece(G1, "robe", "Wardrobe", (g) => { const H = cut ? 1.05 : 2.4; rr(g, 5.98, 0.15, 8.05, 0.72, 0, H, 0.01, M2.white); rect(g, 7.0, 0.16, 7.015, 0.71, H, 0.003, "#cfcac0"); });
+    // Cosy
+    piece(G1, "desk", "Desk and monitor", (g) => { rr(g, 0.15, 4.4, 0.95, 6.3, 0.7, 0.03, 0.01, M2.blackTop); [[0.2, 4.45], [0.85, 4.45], [0.2, 6.2], [0.85, 6.2]].forEach(([x, z]) => cyl(g, x + 0.025, z + 0.025, 0, 0.025, 0.7, "#f4f1e8"));
+      rr(g, 0.2, 4.6, 0.62, 6.1, 0.73, 0.1, 0.01, M2.blackTop); // the standing-desk riser
+      const mon = new THREE.Mesh(new THREE.CylinderGeometry(1.4 * S, 1.4 * S, 0.36 * S, HQ ? 32 : 16, 1, true, -Math.PI / 2 - 0.42, 0.84), M2.screen); mon.position.set(1.72 * S, 1.08 * S, 5.35 * S); mon.castShadow = true; g.add(mon); rect(g, 0.32, 5.25, 0.42, 5.45, 0.83, 0.1, "#1d1e21"); // the curved ultrawide
+      rr(g, 0.66, 5.0, 0.84, 5.62, 0.73, 0.025, 0.01, M2.darkSteel); rr(g, 0.72, 5.7, 0.8, 5.8, 0.73, 0.03, 0.03, M2.blackTop); cyl(g, 0.45, 6.0, 0.83, 0.04, 0.24, "#4ea3c9"); }); // keyboard, mouse, water bottle
+    piece(G1, "pc", "PC tower", (g) => rr(g, 0.18, 6.35, 0.42, 6.85, 0, 0.5, 0.015, M2.blackTop));
+    piece(G1, "tub", "Storage tub", (g) => { rr(g, 2.2, 6.1, 2.7, 6.5, 0, 0.3, 0.03, M2.white); rr(g, 2.25, 6.15, 2.65, 6.45, 0.22, 0.06, 0.02, M2.blackTop); });
+    piece(G1, "desk-chair", "Desk chair", (g) => { const sub = new THREE.Group(); sub.position.set(1.42 * S, 0, 5.32 * S); g.add(sub);
+      for (let k = 0; k < 5; k++) { const a = (k / 5) * Math.PI * 2, leg = box(0.32 * S, 0.03 * S, 0.04 * S, "#9a9da2", Math.cos(a) * 0.16 * S, 0.06 * S, Math.sin(a) * 0.16 * S, { metal: true }); leg.rotation.y = -a; sub.add(leg); } // five-star base
+      cyl(sub, 0, 0, 0.06, 0.03, 0.38, "#2b2d31"); rr(sub, -0.27, -0.26, 0.24, 0.26, 0.42, 0.1, 0.08, M2.leather);
+      const back = new THREE.Group(); back.position.set(0.22 * S, 0.5 * S, 0); back.rotation.z = -0.45; sub.add(back); rr(back, -0.05, -0.24, 0.05, 0.24, 0, 0.8, 0.05, M2.leather); rr(back, -0.07, -0.16, 0.06, 0.16, 0.8, 0.22, 0.06, M2.leather); }); // the reclined black leather back and headrest
+    piece(G1, "futon", "Comfort cloud beanbag", (g) => { const LUMP = new THREE.SphereGeometry(1, HQ ? 24 : 12, HQ ? 14 : 8); rr(g, 1.15, 2.7, 2.95, 4.25, 0, 0.42, 0.42, M2.plush); // one big, soft, channel-quilted beanbag
+      [[1.55, 3.05, 0.55], [2.45, 3.15, 0.5], [1.7, 3.85, 0.5], [2.5, 3.9, 0.48]].forEach(([x, z, r]) => { const p = new THREE.Mesh(LUMP, M2.plush); p.scale.set(r * S, r * 0.42 * S, r * 0.9 * S); p.position.set(x * S, 0.34 * S, z * S); p.castShadow = p.receiveShadow = true; g.add(p); }); // its soft lumps
+      cush(g, 1.75, 2.92, 0.5, 0.42, 0.32, 0.25, "#d39a1f"); cush(g, 1.98, 3.08, 0.56, 0.36, 0.3, -0.5, "#c4521c"); });
+    piece(G1, "lap-table", "Lap table", (g) => { rr(g, 1.6, 4.35, 2.25, 4.7, 0.28, 0.025, 0.012, OAK); [1.63, 2.2].forEach((x) => rect(g, x, 4.37, x + 0.02, 4.68, 0, 0.28, "#1c1d20", { metal: true })); cyl(g, 2.05, 4.52, 0.305, 0.08, 0.04, "#fff", { mat: M2.blackTop }); rr(g, 1.7, 4.45, 1.85, 4.5, 0.305, 0.015, 0.005, M2.blackTop); });
+    piece(G1, "pouf", "Pouf", (g) => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.36 * S, 0.37 * S, 0.4 * S, HQ ? 40 : 20), M2.plushV); p.position.set(3.1 * S, 0.2 * S, 4.75 * S); p.castShadow = p.receiveShadow = true; g.add(p); cush(g, 3.1, 4.75, 0.37, 0.62, 0.62, 0, M2.plush, 0.06); });
+    piece(G1, "projector-stand", "Projector stand", (g) => { cyl(g, 0.45, 3.0, 0, 0.18, 0.02, "#1c1d20"); cyl(g, 0.45, 3.0, 0, 0.025, 1.0, "#1c1d20"); rr(g, 0.28, 2.86, 0.64, 3.14, 1.0, 0.15, 0.025, M2.steel); cyl(g, 0.6, 3.0, 1.075, 0.045, 0.02, "#fff", { mat: M2.blackTop }); });
+    // bathroom
+    piece(G1, "vanity", "Vanity", (g) => { rr(g, 0.2, 0.2, 1.0, 0.75, 0, 0.85, 0.02, M2.white); const b = new THREE.Mesh(new THREE.CylinderGeometry(0.17 * S, 0.17 * S, 0.01 * S, 24), M2.basin); b.scale.z = 0.7; b.position.set(0.6 * S, 0.856 * S, 0.47 * S); g.add(b); cyl(g, 0.6, 0.27, 0.85, 0.015, 0.2, "#fff", { mat: M2.steel }); });
+    piece(G1, "shower", "Shower", (g) => { rr(g, 0.2, 1.4, 1.2, 2.4, 0, 0.04, 0.02, CUSH("#d6dde0")); rect(g, 1.18, 1.4, 1.2, 2.4, 0, cut ? 1.0 : 1.9, "#fff", { mat: M2.glass }); cyl(g, 0.7, 1.9, 0.04, 0.04, 0.004, "#fff", { mat: M2.darkSteel }); });
+    piece(G1, "toilet", "Toilet", (g) => { rr(g, 1.92, 2.25, 2.28, 2.43, 0, 0.8, 0.03, M2.white); const bw = new THREE.Mesh(new THREE.CylinderGeometry(0.18 * S, 0.14 * S, 0.42 * S, 24), M2.white); bw.scale.z = 1.3; bw.position.set(2.1 * S, 0.21 * S, 2.02 * S); bw.castShadow = true; g.add(bw); });
+    // ---- devices ----
+    const dev = (d) => {
+      const g = new THREE.Group(), [x, z, y] = d.at, f = ROOMS.find((R) => R.id === d.room)?.f ?? 0, yy = cut ? (d.cutY ?? Math.min(y, d.kind === "ac" ? 1.25 : y > 1.5 ? 1.7 : y)) : y;
+      const face = d.face || [0, 1], ry = Math.atan2(face[0], face[1]);
+      g.position.set(x * S, yy * S, z * S); g.rotation.y = ry + ((d.rot || 0) * Math.PI) / 180; g.scale.set(d.sx || 1, 1, d.sz || 1); g.userData.dev = d; (d.outside ? floors[0] : floors[f]).add(g);
+      const part = (geo, color, o) => { const m = mesh(geo, color, { jitter: 0, ...o }); m.userData.dev = d; g.add(m); return m; };
+      if (d.kind === "down") { g.position.set(0, (cut ? 1.75 : 2.62) * S, 0); g.rotation.y = 0; d.extra = []; d.spots.forEach(([sx, sz], k) => { const m = part(new THREE.CylinderGeometry(0.09 * S, 0.09 * S, 0.03 * S, 12), d.tint, { glow: true }); m.position.set(sx * S, 0, sz * S); if (k) d.extra.push(m); else d.bulb = m; }); }
+      else if (d.kind === "light") { if (cut) part(new THREE.CylinderGeometry(0.005 * S, 0.005 * S, 0.5 * S, 4), "#3f454c").position.y = 0.25 * S; d.bulb = part(new THREE.SphereGeometry(0.14 * S, 10, 8), d.tint, { glow: true }); }
+      else if (d.kind === "plantlamp") { const a = [0, 2.1, 4.2][d.head || 0], r = [0.2, 0.14, 0.17][d.head || 0]; g.position.x += Math.cos(a) * r * S; g.position.z += Math.sin(a) * r * S;
+        part(new THREE.CylinderGeometry(0.008 * S, 0.008 * S, 0.2 * S, 4), "#2b2230").position.set(-Math.cos(a) * r * 0.5 * S, 0.02 * S, -Math.sin(a) * r * 0.5 * S);
+        d.bulb = part(new THREE.ConeGeometry(0.07 * S, 0.1 * S, 10), d.tint, { glow: true }); d.bulb.rotation.x = Math.PI;
+        addAt(g, mesh(new THREE.IcosahedronGeometry(0.11 * S, 0), "#538840", { jitter: 0.2 }), 0, -0.22 * S, 0); } // a grow light with its hanging plant beneath
+      else if (d.kind === "grow") { part(new THREE.CylinderGeometry(0.02 * S, 0.02 * S, 1.6 * S, 6), "#2b2230").position.y = 0.8 * S; part(new THREE.CylinderGeometry(0.18 * S, 0.2 * S, 0.03 * S, 10), "#2b2230").position.y = 0.015 * S; d.extra = [];
+        [[0.5, 1.55, 0], [0.25, 1.15, 1.6], [0.35, 0.8, 3.4]].forEach(([r, y, a], k) => { const hd = part(new THREE.ConeGeometry(0.08 * S, 0.12 * S, 8), d.tint, { glow: true }); hd.position.set(Math.cos(a) * r * 0.4 * S, y * S, Math.sin(a) * r * 0.4 * S); if (k) d.extra.push(hd); else d.bulb = hd;
+          addAt(g, mesh(new THREE.IcosahedronGeometry(0.12 * S, 0), "#538840", { jitter: 0.2 }), Math.cos(a) * r * 0.4 * S, (y - 0.25) * S, Math.sin(a) * r * 0.4 * S); }); } // the lamp stand with its three grow lights and hanging plants
+      else if (d.kind === "ac" && plan) { // one solid wall unit: rounded body with its louvre, nothing moving on its own; the faint air only while it runs
+        rr(g, -0.47, 0, 0.47, 0.26, -0.15, 0.3, 0.05, M2.white); rr(g, -0.42, 0.19, 0.42, 0.265, -0.14, 0.045, 0.015, M2.darkSteel);
+        d.flow = part(new THREE.ConeGeometry(0.5 * S, 1.1 * S, 16, 1, true), "#ffffff"); d.flow.material = new THREE.MeshBasicMaterial({ color: 0x9fd0ff, transparent: true, opacity: 0.08, depthWrite: false, side: THREE.DoubleSide }); d.flow.rotation.x = -Math.PI / 2 - 0.5; d.flow.position.set(0, -0.4 * S, 0.8 * S); }
+      else if (d.kind === "ac") { part(new THREE.BoxGeometry(0.95 * S, 0.3 * S, 0.26 * S), "#f4f1e8").position.z = 0.13 * S; part(new THREE.BoxGeometry(0.95 * S, 0.02 * S, 0.27 * S), "#d8d2c4").position.set(0, 0.16 * S, 0.13 * S);
+        d.flow = part(new THREE.ConeGeometry(0.55 * S, 1.3 * S, 16, 1, true), "#ffffff"); d.flow.material = new THREE.MeshBasicMaterial({ color: 0x9fd0ff, transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide }); d.flow.rotation.x = -Math.PI / 2 - 0.5; d.flow.position.set(0, -0.35 * S, 0.85 * S); /* the air it's blowing */ d.vent = part(new THREE.BoxGeometry(0.75 * S, 0.03 * S, 0.02 * S), "#3f454c"); d.vent.position.set(0, -0.1 * S, 0.12 * S); }
+      else if (d.kind === "tv") { part(new THREE.BoxGeometry(1.2 * S, 0.7 * S, 0.05 * S), "#2b2230"); d.screen = part(new THREE.BoxGeometry(1.1 * S, 0.62 * S, 0.01 * S), "#233f40"); d.screen.position.z = 0.03 * S; }
+      else if (d.kind === "screen") { part(new THREE.BoxGeometry(0.22 * S, 0.16 * S, 0.06 * S), "#2b2230"); d.screen = part(new THREE.BoxGeometry(0.19 * S, 0.12 * S, 0.01 * S), "#233f40"); d.screen.position.z = 0.035 * S; }
+      else if (d.kind === "speaker") { part(new THREE.CylinderGeometry(0.06 * S, 0.06 * S, 0.05 * S, 12), "#9c9c96"); d.ring = part(new THREE.TorusGeometry(0.06 * S, 0.008 * S, 4, 16), "#639a97", { glow: true }); d.ring.rotation.x = Math.PI / 2; d.ring.position.y = 0.03 * S; }
+      else if (d.kind === "plug" || d.kind === "router") { part(new THREE.BoxGeometry((d.kind === "router" ? 0.12 : 0.07) * S, (d.kind === "router" ? 0.18 : 0.07) * S, 0.07 * S), "#f4f1e8"); d.led = part(new THREE.SphereGeometry(0.018 * S, 6, 4), "#9bea91", { glow: true }); d.led.position.set(0, 0.03 * S, 0.04 * S); }
+      else if (d.kind === "vacuum") { part(new THREE.CylinderGeometry(0.17 * S, 0.17 * S, 0.09 * S, 18), "#d9ddc6").position.y = 0.045 * S; part(new THREE.BoxGeometry(0.3 * S, 0.12 * S, 0.08 * S), "#3f454c").position.set(0, 0.06 * S, -0.24 * S); d.led = part(new THREE.SphereGeometry(0.02 * S, 6, 4), "#9bea91", { glow: true }); d.led.position.y = 0.1 * S; }
+      else if (d.kind === "dishwasher") { d.led = part(new THREE.SphereGeometry(0.03 * S, 6, 4), "#639a97", { glow: true }); d.led.position.set(0, 0.38 * S, 0.32 * S); part(new THREE.BoxGeometry(0.58 * S, 0.8 * S, 0.02 * S), "#c9cdc0", { metal: true }).position.z = 0.31 * S; }
+      else if (d.kind === "dryer") { part(new THREE.BoxGeometry(0.6 * S, 0.8 * S, 0.6 * S), "#f4f1e8"); d.screen = part(new THREE.CylinderGeometry(0.2 * S, 0.2 * S, 0.02 * S, 18), "#3f454c"); d.screen.rotation.x = Math.PI / 2; d.screen.position.z = 0.31 * S; }
+      else if (d.kind === "battery") { part(new THREE.BoxGeometry(0.3 * S, 0.6 * S, 0.6 * S), "#e8e8e0").position.y = 0.3 * S; part(new THREE.BoxGeometry(0.2 * S, 0.55 * S, 0.45 * S), "#f4f1e8").position.y = (cut ? 0.85 : 1.35) * S; d.level = part(new THREE.BoxGeometry(0.02 * S, 1.2 * S, 0.06 * S), "#9bea91", { glow: true }); d.level.geometry.translate(0, 0.6 * S, 0); d.level.position.set(-0.11 * S, 0.2 * S, 0.2 * S); }
+      else if (d.kind === "camera") { part(new THREE.BoxGeometry(0.08 * S, 0.14 * S, 0.06 * S), "#2b2230"); d.led = part(new THREE.SphereGeometry(0.015 * S, 6, 4), "#639a97", { glow: true }); d.led.position.set(0, 0.04 * S, 0.035 * S); }
+      else if (d.kind === "dyson") { part(new THREE.CylinderGeometry(0.1 * S, 0.12 * S, 0.5 * S, 14), "#9c9c96", { metal: true }).position.y = 0.25 * S; const loop = part(new THREE.TorusGeometry(0.16 * S, 0.035 * S, 6, 18), "#3f454c"); loop.position.y = 0.68 * S; }
+      else if (d.kind === "projector") { part(new THREE.SphereGeometry(0.09 * S, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), "#2b2230"); }
+      else if (d.kind === "garagedoor") { if (cut) part(new THREE.BoxGeometry(2.6 * S, 0.05 * S, 0.05 * S), "#91968f").position.y = 0.06 * S; else { const hit = part(new THREE.BoxGeometry(2.8 * S, 2.2 * S, 0.05 * S), "#ffffff"); hit.material = PICK_HIDE; hit.position.y = 1.1 * S; } }
+      devMeshes.push(g); return g;
+    };
+    DEV.filter((d) => cut || plan || d.outside || d.kind === "garagedoor" || d.kind === "camera").forEach(dev); // the valley model only shows what's outside
+    if (!cut && !plan) { // roofs: hipped over the upstairs, a skillion over the downstairs bit that pokes out; tiles the colour of the render's shadow
+      const hip = (x0, z0, x1, z1, y, h, color) => { const w = (x1 - x0) * S, d = (z1 - z0) * S, rd = Math.min(w, d) / 2, alongX = w >= d, pts = [];
+        const P = (x, yy, z) => new THREE.Vector3(x0 * S + x, (y + yy) * S, z0 * S + z), A = P(0, 0, 0), B = P(w, 0, 0), C = P(w, 0, d), D = P(0, 0, d);
+        const R1 = alongX ? P(rd, h, d / 2) : P(w / 2, h, rd), R2 = alongX ? P(w - rd, h, d / 2) : P(w / 2, h, d - rd);
+        const tri = (a, b, c) => pts.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
+        if (alongX) { tri(A, R1, B); tri(B, R1, R2); tri(D, C, R2); tri(D, R2, R1); tri(A, D, R1); tri(B, R2, C); } else { tri(A, R1, B); tri(D, C, R2); tri(A, D, R1); tri(D, R2, R1); tri(B, R1, R2); tri(B, R2, C); }
+        const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3)); geo.computeVertexNormals();
+        const m = mesh(geo, color, { jitter: 0.05 }); m.material = m.material.clone(); m.material.side = THREE.DoubleSide; root.add(m); };
+      const top = 2 * FLOOR_H + 0.25;
+      hip(-0.35, -0.35, 8.55, 5.55, top, 1.3, "#4a5052"); hip(-0.35, 5.0, 5.17, 7.35, top, 1.0, "#4a5052");
+      const sk = box(3.7 * S, 0.15 * S, 2.3 * S, "#4a5052", 6.6 * S, (FLOOR_H + 0.25) * S, 6.05 * S); sk.rotation.x = 0.12; root.add(sk);
+      floors[1].position.y = FLOOR_H * S;
+    }
+    // outside: the courtyard (paving, lawn, a fence, a small table and chairs, assumed), the front path and garden
+    const out = new THREE.Group(); root.add(out);
+    rect(out, 8.3, 0, 9.1, 7.1, -0.05, 0.05, "#c9c2b0"); rect(out, 9.1, 0, 11.4, 7.1, -0.05, 0.04, "#64a668"); // the side courtyard, behind the slatted fence (not in your photos: paving and lawn assumed)
+    const FH = cut ? 0.5 : 1.8; rect(out, 11.4, -0.2, 11.46, 10.4, 0, FH, "#3b4a3a", { metal: true }); for (let z = -0.2; z < 10.4; z += 2.4) rect(out, 11.38, z, 11.48, z + 0.05, 0, FH + 0.03, "#2f3b2f", { metal: true }); // green Colorbond down the east side
+    cyl(out, 8.7, 3.0, 0, 0.3, 0.72, "#76593b", { wood: true }); cyl(out, 8.7, 2.4, 0, 0.18, 0.45, "#76593b"); cyl(out, 8.7, 3.6, 0, 0.18, 0.45, "#76593b");
+    // the front, from your photos: the shared asphalt drive and hedge to the west; a concrete apron and path; the mulched bed in its old sleepers,
+    // big shrubs on the garage side, pots, a small tree by the fence; the bins against the grey slatted fence that closes off the courtyard
+    const ground = (x0, z0, x1, z1, m, tile, h = 0.05) => rect(out, x0, z0, x1, z1, -0.05, h, "#fff", { mat: m, tile: tile * S });
+    ground(-2.2, -1.0, -0.02, 11.0, ASPHALT, 2); rr(out, -0.62, 0.4, -0.1, 6.9, 0, 1.0, 0.22, CUSH("#3e6b33")); // the shared drive, and the clipped hedge along the house
+    ground(0.05, 7.0, 3.6, 10.4, AGG, 1.2); ground(3.6, 6.8, 4.75, 10.4, AGG, 1.2); ground(4.75, 7.1, 11.4, 10.4, MULCH, 1.2, 0.06);
+    const SLEEP = matFor("#7b6a58", { wood: true }); [[4.75, 10.22, 11.4, 10.36], [6.0, 8.95, 9.9, 9.07], [9.82, 7.7, 9.94, 9.07], [4.75, 7.1, 4.87, 10.36]].forEach(([a, b, c, d]) => rr(out, a, b, c, d, 0, 0.12, 0.015, SLEEP));
+    const shrub = (x, z, r, c = "#3f6b3a", y = 0) => { for (let k = 0; k < 4; k++) { const a = hash(x * 3, z + k) * 6.3, dd = k ? r * 0.38 : 0, m = mesh(new THREE.IcosahedronGeometry(r * (k ? 0.62 : 0.8) * S, 1), [c, "#4c7d3f", "#36602f"][k % 3], { jitter: 0.1 }); m.position.set((x + Math.cos(a) * dd) * S, (y + r * 0.7) * S, (z + Math.sin(a) * dd) * S); out.add(m); } };
+    shrub(5.25, 7.75, 0.75); shrub(5.45, 8.95, 0.85); shrub(6.35, 7.6, 0.55, "#6f8f6a"); shrub(10.55, 8.4, 0.75, "#5f8a45", 0.9); cyl(out, 10.55, 8.4, 0, 0.06, 1.2, "#6b5a48"); shrub(10.85, 7.6, 0.5); // shrubs, the lavender-grey one, the small tree
+    plant(out, 6.75, 7.55, 0, 0.16, "#b8653a"); plant(out, 7.05, 7.7, 0, 0.13, "#b8653a"); plant(out, 6.95, 7.35, 0, 0.11, "#c27548"); plant(out, 9.4, 9.65, 0, 0.2, "#4a8fb5"); plant(out, 10.95, 9.85, 0, 0.18, "#3f8a4a"); // terracotta, blue and green pots
+    const SLAT = matFor("#8d877c", { wood: true }); for (let y = 0.05; y < FH; y += 0.16) rr(out, 8.2, 7.1, 11.4, 7.2, y, 0.12, 0.01, SLAT); // the grey slatted fence
+    [[8.45, "#2f5a35", "#2f5a35"], [8.95, "#3a7a3c", "#e4c21c"], [9.45, "#2f5a35", "#2f5a35"]].forEach(([x, body, lid]) => { rr(out, x - 0.22, 7.25, x + 0.22, 7.75, 0, 1.0, 0.03, SM(body, 0.5)); rr(out, x - 0.24, 7.23, x + 0.24, 7.8, 1.0, 0.05, 0.02, SM(lid, 0.45)); }); // the bins
+
+    floors[0].add(out); root.remove(out);
+    return { root, floors, devMeshes, pieces, out };
+  }
+  const PICK_HIDE = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+  const OFFM = new THREE.MeshLambertMaterial({ color: 0xd8d2c4 }), SCREEN_ON = new THREE.MeshBasicMaterial({ color: 0xb1dbeb }), SCREEN_OFF = new THREE.MeshLambertMaterial({ color: 0x233f40 });
+  // glass per room: lit warm from inside when that room's lights are on, and more so after dark
+  const glassMats = () => { const see = (m) => { m.transparent = true; m.opacity = 0.8; m.depthWrite = false; return m; }; const o = { _: see(GLASSM.clone()) }; ROOMS.forEach((R) => (o[R.id] = see(GLASSM.clone()))); return o; }; // windows 20% see-through
+  const worldGlass = glassMats();
+  const isLamp = (d) => d.kind === "light" || d.kind === "grow" || d.kind === "down" || d.kind === "plantlamp";
+  const litRooms = () => new Set(DEV.filter((d) => isLamp(d) && d.on).map((d) => d.room));
+  function tintGlass(mats, night) { const lit = litRooms(); ROOMS.forEach((R) => { const m = mats[R.id], on = lit.has(R.id), tint = DEV.find((d) => d.room === R.id && d.on && isLamp(d));
+    m.emissive.copy(col("#233f40").lerp(col(on ? tint.tint : "#233f40"), on ? 0.25 + 0.75 * night : 0)); m.color.copy(col("#577978").lerp(col("#3c4a3a"), on ? night * 0.7 : 0)); }); }
+
+  // ---- the cutaway view: both floors side by side, walls cut at waist height; tap a device for its name and state ----
+  let V = null;
+  window.HOUSE_REBUILD = () => { if (!V) return; const wasOpen = !V.el.hidden; V.running = false; V.el.remove(); V = null; if (wasOpen) openView(); };
+  function openView() {
+    if (!V) V = makeView();
+    V.opener = document.activeElement; V.el.hidden = false; V.resize(); V.running = true; V.loop(); 
+  }
+  function makeView() {
+    const el = document.createElement("main"); el.id = "housev"; el.hidden = true;
+    const TOUCH = matchMedia("(pointer: coarse)").matches, REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.innerHTML = `<header><h1 id="hvTitle">Unit 1 <span>floor map</span></h1><div class="hvSeg" role="group" aria-label="Show floor">
+        <button type="button" data-fl="both" aria-pressed="true">Both</button><button type="button" data-fl="0" aria-pressed="false">Downstairs</button><button type="button" data-fl="1" aria-pressed="false">Upstairs</button></div>
+        <button type="button" id="hvFurnish" class="hvTool" aria-pressed="false">Edit furniture</button></header>
+      <div id="hvBody"><div id="hvStage"><button type="button" id="hvFit" class="hvFit" aria-label="Fit the map to the screen" title="Fit the map to the screen"><i class="ti ti-focus-centered" aria-hidden="true"></i></button><div class="hvToast" role="status" aria-live="polite" hidden><span></span><button type="button" class="hvChip"></button></div></div><aside id="hvInfo" aria-label="Rooms and devices"><button type="button" id="hvGrip" aria-expanded="false" aria-label="Show more of the list"></button><p class="hvHint"></p><div id="hvDev"></div>
+        <p class="hvNote"><span id="hvLive">Sample states.</span> To move or remove a device, open its ring and choose Edit. <button type="button" class="linkish" id="hvReset">Reset layout</button></p></aside></div>`;
+    document.body.appendChild(el);
+    el.querySelector("#hvFit").onclick = () => { openRing(null); closeSpread(); fit(); };
+    el.querySelector("#hvGrip").onclick = (e) => { const t = el.classList.toggle("tall"), b = e.currentTarget; b.setAttribute("aria-expanded", String(t)); b.setAttribute("aria-label", t ? "Show more of the map" : "Show more of the list"); };
+    const r2 = new THREE.WebGLRenderer({ antialias: true }); r2.toneMapping = THREE.AgXToneMapping; r2.toneMappingExposure = 1.0; r2.shadowMap.type = THREE.PCFShadowMap; r2.setPixelRatio(Math.min(devicePixelRatio, HQ ? 2 : 1.5)); r2.outputColorSpace = renderer.outputColorSpace; r2.shadowMap.enabled = HQ;
+    el.querySelector("#hvStage").appendChild(r2.domElement);
+    const sc = new THREE.Scene(); sc.background = col("#14161b");
+    const cam = new THREE.PerspectiveCamera(20, 1, 1, 400); // a long lens from high up: close to a true top-down plan
+    /* a soft room reflection for glossy floors, steel, glass and the fridge, kept faint for night */
+    try { const pm = new THREE.PMREMGenerator(r2); sc.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; sc.environmentIntensity = 0.14; pm.dispose(); } catch (e) {}
+    /* ambient occlusion on desktop: soft shade in corners, under furniture, where cushions meet; anything that fails falls back to a plain render */
+    let composer = null;
+    if (HQ) try { composer = new EffectComposer(r2); composer.addPass(new RenderPass(sc, cam)); const gtao = new GTAOPass(sc, cam, 2, 2); gtao.updateGtaoMaterial({ radius: 0.45, distanceExponent: 1.5, thickness: 1, scale: 1 }); gtao.blendIntensity = 0.9; composer.addPass(gtao); composer.addPass(new OutputPass()); } catch (e) { composer = null; }
+    sc.add(new THREE.HemisphereLight(0x7d8db5, 0x101218, 0.28 * Math.PI)); const sunL = new THREE.DirectionalLight(0xaebbe0, 0.32 * Math.PI); // night: soft moonlight from almost overhead for gentle shadows; the lamps do the rest
+    sunL.position.set(-2, 30, 3); /* steep, so the full-height walls don't throw long shadows across the rooms */ sunL.castShadow = HQ; sunL.shadow.mapSize.set(2048, 2048); sunL.shadow.bias = -0.0005; sunL.shadow.normalBias = 0.02; sunL.shadow.radius = 3; Object.assign(sunL.shadow.camera, { left: -18, right: 18, top: 16, bottom: -16, near: 1, far: 60 }); sc.add(sunL);
+    const cutGlass = glassMats(), view = build(1, false, { glass: cutGlass }, true);
+    view.floors[1].position.x = 12.2; // upstairs sits to the right of downstairs
+    sc.add(view.root); view.root.position.set(-10.2, 0, -4.6);
+    view.root.traverse((o) => { if (o.isMesh) { o.castShadow = !o.material.transparent; o.receiveShadow = true; } });
+    const base = new THREE.Mesh(new THREE.PlaneGeometry(60, 40), new THREE.MeshStandardMaterial({ color: 0x15171c, roughness: 1 })); base.rotation.x = -Math.PI / 2; base.position.y = -0.13; base.receiveShadow = true; sc.add(base);
+    // north arrow, as on your plan
+    { const n = new THREE.Group(), a = new THREE.Mesh(new THREE.ConeGeometry(0.35, 1.0, 3), new THREE.MeshBasicMaterial({ color: 0x9aa3b5 })); a.rotation.x = -Math.PI / 2; n.add(a); n.rotation.y = -THREE.MathUtils.degToRad(35); n.position.set(13.5, 0, -5.5); sc.add(n); view.north = n; }
+    // labels for each room
+    const labels = []; ROOMS.forEach((R) => { const [a, b, c, d] = R.r[0], div = document.createElement("button"); div.type = "button"; div.className = "hvLabel"; div.textContent = R.name; div.dataset.room = R.id; div.setAttribute("aria-pressed", "false"); div.title = "List only the " + R.name.toLowerCase() + " devices"; div.onclick = () => toggleRoom(R.id); el.querySelector("#hvStage").appendChild(div);
+      labels.push({ div, f: R.f, lx: (a + c) / 2, lz: (b + d) / 2, p: new THREE.Vector3() }); });
+    // a thin ring round every light and device, as on a smart-home floor map; tap one to see it
+    const CONTROL = new Set(["light", "grow", "ac", "dyson", "tv", "screen", "speaker", "plug", "router", "vacuum", "dishwasher", "dryer", "projector", "camera", "battery", "garagedoor"]); // every device gets a ring; cameras, the battery and the garage door only show their state
+    /* Options round the ring. Each is [short label, full label, action, is-it-the-current-choice]; a group opens as a
+       sub-ring of the same kind, with Back at the top. With Home Assistant connected each choice is sent to it; otherwise it changes only the preview. */
+    const sync = (d, k, v) => DEV.filter((o) => o.id === d.id).forEach((o) => (o[k] = v));
+    const NAMES = { bri: "Brightness", mode: "Mode", temp: "Temperature", fan: "Fan speed", vol: "Volume" }, shortName = (d) => d.name.replace(/ - Smart Power Monitor$/, "");
+    const onMode = (d) => (d.modes || []).includes(d.lastMode) ? d.lastMode : ["heat_cool", "auto", "cool", "heat", "fan_only"].find((m) => (d.modes || ["heat_cool"]).includes(m)) || "heat_cool";
+    const runSeq = (d, svcs, label) => (async () => { for (const s of svcs) if (!(await haDo(d, s, label))) return false; return true; })(); // one after another; stops at the first that fails
+    // which Home Assistant service each change is
+    const SERVICE = (d, key, v) => { const D = d.id.split(".")[0]; if (key === "on" && POWER[d.id]) return POWER[d.id][v ? "on" : "off"](d);
+      if (key === "on") return D === "climate" ? ["climate", "set_hvac_mode", { hvac_mode: v ? onMode(d) : "off" }] : [D, v ? "turn_on" : "turn_off"];
+      if (key === "bri") return ["light", "turn_on", { brightness_pct: v }];
+      if (key === "tint") return ["light", "turn_on", { rgb_color: hexRgb(v) }];
+      if (key === "mode") return ["climate", "set_hvac_mode", { hvac_mode: v }];
+      if (key === "temp") return ["climate", "set_temperature", { temperature: v }];
+      if (key === "fan") return ["climate", "set_fan_mode", { fan_mode: v }];
+      if (key === "vol") return v ? ["media_player", "volume_set", { volume_level: v / 100 }] : ["media_player", "volume_mute", { is_volume_muted: true }];
+      if (key === "state" && D === "vacuum") return ["vacuum", v === "cleaning" ? "start" : v === "paused" ? "pause" : "return_to_base"];
+      if (key === "muted") return ["media_player", "volume_mute", { is_volume_muted: v }];
+      if (key === "state" && D === "media_player") return ["media_player", v === "playing" ? "media_play" : "media_pause"];
+      return null; };
+    // change something: show it at once, send it to Home Assistant, and put it back if Home Assistant says no
+    function setTo(d, key, v, label) {
+      if (key === "on" && d.kind === "router" && !v && !confirm("Turn off the 5 GHz Wi-Fi? Anything on it, maybe this screen, will drop off.")) return false;
+      const before = { on: d.on, mode: d.mode, muted: d.muted, [key]: d[key] };
+      sync(d, key, v); if (["bri", "tint", "mode"].includes(key)) sync(d, "on", true); if (key === "mode") sync(d, "lastMode", v); if (key === "vol") sync(d, "muted", v === 0);
+      if (key === "on" && v && d.id.startsWith("climate.") && !POWER[d.id]) sync(d, "mode", onMode(d));
+      const svc = SERVICE(d, key, v); if (svc) runSeq(d, Array.isArray(svc[0]) ? svc : [svc], label).then((ok) => { if (ok) return; Object.entries(before).forEach(([k, x]) => sync(d, k, x)); liveHook(); });
+      if (key === "vol" && v && before.muted) haDo(d, ["media_player", "volume_mute", { is_volume_muted: false }], "Unmute " + shortName(d));
+      return true; }
+    const pick = (d, key, list, fmt = (v) => v, unit = "") => list.map((v) => { const full = `${NAMES[key]} ${fmt(v)}${unit}`; return [fmt(v) + unit, full, () => setTo(d, key, v, `${full}, ${shortName(d)}`), d[key] === v && (key !== "mode" || !!d.on)]; });
+    const power = (d) => [[d.on ? "Off" : "On", d.on ? "Turn off" : "Turn on", () => setTo(d, "on", !d.on, `${d.on ? "Turn off" : "Turn on"} ${shortName(d)}`), false, null, "pw"]];
+    const GALAXY = [["#a35bff", "Purple", "purple"], ["#4d7dff", "Blue", "blue"], ["#ff5a5a", "Red", "red"], ["#4ddc6a", "Green", "green"], ["#4fe3e0", "Aqua", "aqua"], ["#ffe14d", "Yellow", "yellow"], ["#ffd28a", "Warm white", "warm_white"], ["#f4f1e8", "White", "white"], ["#cfe6ff", "Cool white", "cool_white"]];
+    const temps = (d) => { const t = Math.round(d.temp ?? 22), lo = d.tmin ?? 16, hi = d.tmax ?? 30; return [...new Set([t - 2, t - 1, t, t + 1, t + 2].map((v) => Math.min(hi, Math.max(lo, v))))]; }; // either side of where it's set now
+    /* Each device's common actions, from what you do most in Home Assistant, in the order you reach for them. The ring shows these,
+       and the device panel shows the same list as buttons, so the two always match. */
+    const OPTS0 = (d) => {
+      const nm = shortName(d), A = (FULL[d.id] && FULL[d.id].attributes) || {}, rel = REL[d.id] || {};
+      const go = (short, full, svcs, opt) => [short, full, () => { const undo = opt && opt(); runSeq(d, svcs, full).then((ok) => { if (!ok && undo) { undo(); liveHook(); } }); }, false]; // run a script or service
+      const flip = (short, what, key, entity) => [short, `${d[key] ? "Turn off" : "Turn on"} ${what}`, () => { const v = !d[key]; sync(d, key, v);
+        runSeq(d, [["switch", v ? "turn_on" : "turn_off", null, entity]], `${v ? "Turn on" : "Turn off"} ${what}`).then((ok) => { if (!ok) { sync(d, key, !v); liveHook(); } }); }, !!d[key]];
+      if (d.unavail || d.missing) return rel.reset ? [go("Reset", "Reset " + nm, [svcFor(rel.reset)])] : []; // the Dyson drops off often; this is your fix
+      if (isLamp(d)) { const cm = A.supported_color_modes || [], canColour = d.kind !== "light" || (d.canColour || cm.some((m) => ["hs", "xy", "rgb", "rgbw", "rgbww"].includes(m)));
+        return [...power(d), ...(d.noDim ? [] : [{ group: "Dim", full: "Brightness", opts: () => pick(d, "bri", [10, 30, 60, 100], (v) => v, "%") }]),
+          ...(canColour && !d.noDim ? [{ group: "Colour", full: "Colour", opts: () => COLOURS.map(([c, n]) => [" ", n, () => setTo(d, "tint", c, `${n}, ${nm}`), d.tint === c, c]) }] : [])]; }
+      if (d.kind === "ac" || d.kind === "dyson") { const step = d.step || 1, t = d.temp, lo = d.tmin ?? 10, hi = d.tmax ?? 31, dn = Math.max(lo, (t ?? 0) - step), up = Math.min(hi, (t ?? 0) + step);
+        const temp = t == null || (POWER[d.id] && d.kind === "ac" && !d.on) ? [] : [["−", `Lower to ${dn}°`, () => setTo(d, "temp", dn, `Set ${nm} to ${dn}°`), false, null, "tmp"], ["+", `Raise to ${up}°`, () => setTo(d, "temp", up, `Set ${nm} to ${up}°`), false, null, "tmp"]]; // a step either way, straight from the ring
+        if (d.kind === "dyson") { const heat = d.mode === "heat";
+          return [...power(d), ["Heat", heat ? "Stop heating" : "Start heating", () => setTo(d, "mode", heat ? "off" : "heat", `${heat ? "Stop" : "Start"} heating, ${nm}`), heat], ...(heat ? temp : []),
+            { group: "Fan", full: "Fan speed", opts: () => [20, 40, 60, 80, 100].map((p) => [p + "%", `Fan ${p}%`, () => { sync(d, "pct", p); runSeq(d, [["fan", "set_percentage", { percentage: p }, rel.fan]], `Fan ${p}%, ${nm}`); }, d.pct === p]) },
+            ["Swing", d.osc ? "Stop oscillating" : "Oscillate", () => { const v = !d.osc; sync(d, "osc", v); runSeq(d, [["fan", "oscillate", { oscillating: v }, rel.fan]], `${v ? "Oscillate" : "Stop oscillating"}, ${nm}`); }, !!d.osc]]; }
+        const modes = (d.modes || ["heat_cool", "heat", "cool", "dry"]).filter((m) => m !== "off"), fans = d.fans || [];
+        return [...power(d), ...temp, ...(modes.length > 1 ? [{ group: "Mode", full: "Mode", opts: () => pick(d, "mode", modes, modeName) }] : []), ...(fans.length ? [{ group: "Fan", full: "Fan speed", opts: () => pick(d, "fan", fans, cap) }] : [])]; }
+      if (d.kind === "vacuum") { const busy = d.state === "cleaning";
+        return [busy ? ["Pause", "Pause " + d.name, () => setTo(d, "state", "paused", "Pause " + d.name), false] : ["Go", "Start cleaning", () => setTo(d, "state", "cleaning", "Start " + d.name), false],
+          ...(d.state === "docked" ? [] : [["Dock", "Send " + d.name + " home", () => setTo(d, "state", "returning", "Send " + d.name + " home"), false]]), ["Find", "Make " + d.name + " beep", () => haDo(d, ["vacuum", "locate"], "Find " + d.name), false]]; }
+      if (d.kind === "dishwasher") { const op = String((HS[rel.op] || {}).state || "").toLowerCase(), running = ["run", "delayedstart", "pause"].includes(op);
+        return [...(running ? (rel.stop ? [go("Stop", "Stop the programme", [svcFor(rel.stop)])] : [])
+          : [go("Start", "Start the programme", [...(d.on ? [] : [["switch", "turn_on"]]), ...(rel.start ? [svcFor(rel.start)] : [])], () => { const was = d.on; sync(d, "on", true); return () => sync(d, "on", was); })]), ...power(d)]; }
+      if (d.kind === "projector") return [...power(d), flip("Dome", "the dome", "dome", rel.dome), flip("Laser", "the laser", "laser", rel.laser),
+        ...(rel.preset ? [{ group: "Colour", full: "Dome colour", opts: () => GALAXY.map(([c, n, s]) => [" ", `${n} dome`, () => { sync(d, "dome", true); runSeq(d, [svcFor(rel.preset + s)], `${n} dome`); }, false, c]) }] : [])];
+      if (d.kind === "speaker" || d.kind === "screen" || d.kind === "tv") { const playing = d.state === "playing";
+        return [...(d.on !== undefined ? power(d) : []), ...(d.on === false ? [] : [[playing ? "Pause" : "Play", playing ? "Pause" : "Play", () => setTo(d, "state", playing ? "paused" : "playing", (playing ? "Pause " : "Play ") + nm), false], { group: "Vol", full: "Volume", opts: () => pick(d, "vol", [0, 20, 50, 80], (v) => (v ? v : "Mute"), "") }])]; }
+      return d.on !== undefined ? power(d) : [];
+    };
+    /* the extra actions you list for a device in settings, alone or gathered under a group name */
+    const OPTS = (d) => { const base = OPTS0(d); if (d.unavail || d.missing) return base; const extra = [], groups = new Map(), nm = shortName(d);
+      (ACTS[d.id] || []).forEach((a) => { const it = [a.short, a.full, () => runSeq(d, [svcFor(a.ent)], `${a.full}, ${nm}`), false]; if (!a.group) extra.push(it); else { if (!groups.has(a.group)) groups.set(a.group, []); groups.get(a.group).push(it); } });
+      return [...base, ...extra, ...[...groups].map(([g, its]) => ({ group: g, full: g, opts: () => its }))]; };
+    const rings = []; const ringFor = (d, wp, obj, k) => { const div = document.createElement("div"); div.className = "hvRing"; div.tabIndex = 0; div.setAttribute("role", "group"); div.setAttribute("aria-label", d.name);
+      div.innerHTML = `<span class="hvHit"></span><i class="hvIco ti ${ICON(d)}" aria-hidden="true"></i><span class="hvArc"></span><span class="hvDot"></span><span class="hvTag">${esc(d.name.replace(/ - Smart Power Monitor$/, ""))}</span><span class="hvMenu"><span class="hvStatus" aria-live="polite"></span><span class="hvRingIn"><span class="nm"></span></span><span class="hvOpts"></span></span>`; el.querySelector("#hvStage").appendChild(div);
+      const R2 = { div, d, wp, obj, k, x: 0, y: 0, sub: null }; rings.push(R2);
+      div.querySelector(".hvRingIn").addEventListener("click", (e) => { e.stopPropagation(); if (!moveR) show(d); }); // the middle of an open ring opens the device's details
+      div.addEventListener("focus", () => { if (!moveR) openRing(R2); }); div.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target === div) show(d); if (e.key === "Escape") { if (R2.sub) { R2.sub = null; fillRing(R2); } else openRing(null); } });
+      const pick = () => { if (spread && spread.set.includes(R2)) { openRing(R2); return; }
+        const set = clusterOf(R2); if (set.length > 1) { openRing(null); closeSpread(); spreadOut(set); try { navigator.vibrate && navigator.vibrate(8); } catch (er) {} } else openRing(R2); };
+      /* a mouse acts on press; a finger acts when it lifts, so the rings it was covering are in view when they spread out */
+      div.addEventListener("pointerdown", (e) => { if (moveR) return; e.stopPropagation(); if (e.pointerType === "mouse") { pick(); return; } R2.td = [e.clientX, e.clientY]; });
+      div.addEventListener("pointerup", (e) => { if (moveR || e.pointerType === "mouse" || !R2.td) return; e.stopPropagation(); const moved = Math.hypot(e.clientX - R2.td[0], e.clientY - R2.td[1]) > 12; R2.td = null;
+        if (moved || (openR === R2 && e.target.closest(".hvOpts,.hvRingIn"))) return; pick(); });
+      div.addEventListener("contextmenu", (e) => e.preventDefault()); };
+    let openR = null, moving = false, dragging = null;
+    const floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), ray2 = new THREE.Raycaster();
+    function startDrag(R2, e) { dragging = R2; R2.div.setPointerCapture(e.pointerId); R2.div.classList.add("drag");
+      const mv = (ev) => { const r = cv.getBoundingClientRect(); ray2.setFromCamera(new THREE.Vector2(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1), cam);
+          const hit = new THREE.Vector3(); if (!ray2.ray.intersectPlane(floorPlane, hit)) return;
+          const f = R2.d.outside ? 0 : ROOMS.find((Q) => Q.id === R2.d.room)?.f ?? 0, fl = view.floors[f], lx = hit.x - view.root.position.x - fl.position.x, lz = hit.z - view.root.position.z - fl.position.z;
+          const x = Math.max(0.1, Math.min(R2.d.outside ? 11.3 : 8.1, lx)), z = Math.max(0.1, Math.min(R2.d.outside ? 9.8 : 7.0, lz));
+          R2.obj.position.x = x; R2.obj.position.z = z; R2.obj.updateMatrixWorld(true); R2.obj.getWorldPosition(R2.wp); R2.mx = x; R2.mz = z; },
+        up = () => { R2.div.removeEventListener("pointermove", mv); R2.div.removeEventListener("pointerup", up); R2.div.classList.remove("drag"); dragging = null;
+          if (R2.mx === undefined) return; const d = R2.d, f = d.outside ? 0 : ROOMS.find((Q) => Q.id === d.room)?.f ?? 0;
+          if (d.kind === "down") d.spots[R2.k] = [R2.mx, R2.mz]; else { d.at[0] = R2.mx; d.at[1] = R2.mz; if (!d.outside) { const room = roomOf(f, R2.mx, R2.mz); if (room) d.room = room.id; } }
+          d.guess = false; savePos(); view.root.updateMatrixWorld(true); refresh(); show(d); };
+      R2.div.addEventListener("pointermove", mv); R2.div.addEventListener("pointerup", up); }
+    function fillRing(R2) { const d = R2.d, q = (c) => R2.div.querySelector(c), nm = d.name.replace(/ - Smart Power Monitor$/, "");
+      const groups = OPTS(d), group = R2.sub && R2.sub !== "Edit" && groups.find((o) => o.group === R2.sub);
+      if (R2.sub === "Info") { q(".nm").textContent = STATE(d); q(".hvStatus").textContent = nm; const room = d.outside ? "Outside" : ROOMS.find((Q) => Q.id === d.room)?.name || "";
+        const ops = q(".hvOpts"); ops.innerHTML = ""; const bk = document.createElement("button"); bk.type = "button"; bk.className = "back"; bk.textContent = "Back"; bk.setAttribute("aria-label", "Back to " + nm); bk.style.transform = `translate(0px,-92px)`; bk.onclick = (e) => { e.stopPropagation(); R2.sub = null; fillRing(R2); }; ops.appendChild(bk);
+        q(".nm").innerHTML = `<b>${esc(STATE(d))}</b><small>${esc(room)}${d.group ? `<br>${d.group.length} lights` : ""}</small>`; show(d); return; }
+      const list = R2.sub === "Edit" ? [["Move", "Move " + nm, () => startMove(R2), false], ["Delete", "Remove " + nm + " from the plan", () => removeDev(R2), false, null, "danger"]] : group ? group.opts() : groups;
+      if (R2.sub) q(".nm").textContent = group ? group.full : "Edit"; else q(".nm").innerHTML = `${esc(nm)}<small>Details</small>`;
+      q(".hvStatus").textContent = R2.sub ? nm : STATE(d) + (d.guess ? ", position assumed" : ""); // the useful status floats above; the menu is only for changing things
+      const ops = q(".hvOpts"); ops.innerHTML = "";
+      const items = R2.sub ? [{ back: true }, ...list] : [...list, { group: "Info", full: "Status" }, { group: "Edit", full: "Edit" }];
+      const n = items.length, rad = 92, start = -Math.PI / 2, step = Math.min((2 * Math.PI) / n, Math.PI / 3.4); // round the border from the top
+      items.forEach((it, i) => { const ang = start + i * step, b = document.createElement("button"); b.type = "button"; b.style.transform = `translate(${Math.cos(ang) * rad}px,${Math.sin(ang) * rad}px)`;
+        if (it.back) { b.textContent = "Back"; b.setAttribute("aria-label", "Back to " + nm); b.className = "back"; b.onclick = (e) => { e.stopPropagation(); R2.sub = null; fillRing(R2); }; }
+        else if (it.group) { b.textContent = it.group; b.setAttribute("aria-label", it.full + " options"); b.className = "grp"; b.onclick = (e) => { e.stopPropagation(); R2.sub = it.group; fillRing(R2); }; }
+        else { const [short, full, fn, cur, swatch, cls] = it; b.textContent = short; b.setAttribute("aria-label", full); if (cur) b.classList.add("cur"); if (cls) b.classList.add(cls); if (swatch) { b.style.background = swatch; b.classList.add("sw"); }
+          b.onclick = (e) => { e.stopPropagation(); fn(); if (R2.sub === "Edit" || !R2.div.isConnected) return; refresh(); tintGlass(worldGlass, window.LIGHT_NOW ? window.LIGHT_NOW.night : 0); fillRing(R2); if (el.querySelector(".hvBack")) show(d); else overview(); }; }
+        ops.appendChild(b); }); }
+    // Edit, Move: the ring follows the pointer until you click (or lift your finger) to drop it; Esc cancels
+    let moveR = null; const HINT = !DEV.length ? "No devices yet. In Home Assistant, add them in Settings → Apps → Floor Map → Configuration." : TOUCH ? "Tap a room to list only its devices, or a ring to change that device. Where rings crowd together, the first tap spreads them out and the next picks one. Drag to move around, pinch to zoom." : "Click a room to list only its devices; point at a ring to change that device. Drag to turn, scroll to zoom.";
+    function startMove(R2) { openRing(null); moveR = R2; R2.start = [R2.obj.position.x, R2.obj.position.z]; R2.div.classList.add("drag"); el.classList.add("moving");
+      el.querySelector(".hvHint").textContent = "Move the pointer to where " + R2.d.name.replace(/ - Smart Power Monitor$/, "") + " really is, then click to drop it. Esc cancels."; }
+    function followMove(ev) { const R2 = moveR, r = cv.getBoundingClientRect(); ray2.setFromCamera(new THREE.Vector2(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1), cam);
+      const hit = new THREE.Vector3(); if (!ray2.ray.intersectPlane(floorPlane, hit)) return;
+      const f = R2.d.outside ? 0 : ROOMS.find((Q) => Q.id === R2.d.room)?.f ?? 0, fl = view.floors[f];
+      const x = Math.max(0.1, Math.min(R2.d.outside ? 11.3 : 8.1, hit.x - view.root.position.x - fl.position.x)), z = Math.max(0.1, Math.min(R2.d.outside ? 9.8 : 7.0, hit.z - view.root.position.z - fl.position.z));
+      R2.obj.position.x = x; R2.obj.position.z = z; R2.obj.updateMatrixWorld(true); R2.obj.getWorldPosition(R2.wp); }
+    function endMove(keep) { const R2 = moveR; if (!R2) return; moveR = null; R2.div.classList.remove("drag"); el.classList.remove("moving"); el.querySelector(".hvHint").textContent = HINT;
+      const d = R2.d; if (!keep) { R2.obj.position.x = R2.start[0]; R2.obj.position.z = R2.start[1]; R2.obj.updateMatrixWorld(true); R2.obj.getWorldPosition(R2.wp); return; }
+      remember("Moved " + shortName(d));
+      const x = R2.obj.position.x, z = R2.obj.position.z, f = d.outside ? 0 : ROOMS.find((Q) => Q.id === d.room)?.f ?? 0;
+      if (d.kind === "down") d.spots[R2.k] = [x, z]; else { d.at[0] = x; d.at[1] = z; if (!d.outside) { const room = roomOf(f, x, z); if (room) d.room = room.id; } }
+      d.guess = false; savePos(); view.root.updateMatrixWorld(true); refresh(); show(d); }
+    // Edit, Delete: take it off the plan (Reset layout brings everything back)
+    function removeDev(R2) { const d = R2.d; remember("Removed " + shortName(d)); d.removed = true; savePos(); openRing(null); rings.filter((r) => r.d === d).forEach((r) => r.div.remove()); rings.splice(0, rings.length, ...rings.filter((r) => r.d !== d));
+      refresh(); overview(); }
+    function openRing(R2) { if (openR === R2) return; if (openR) { openR.div.classList.remove("open"); openR.sub = null; openR.mx = openR.my = 0; openR.div.style.setProperty("--mx", "0px"); openR.div.style.setProperty("--my", "0px"); } openR = R2; if (R2) { fillRing(R2); R2.div.classList.add("open"); } }
+    // what each device looks like on its ring
+    const ICONS = { light: "ti-bulb", grow: "ti-plant-2", ac: "ti-air-conditioning", dyson: "ti-wind", speaker: "ti-device-speaker", screen: "ti-device-tablet", tv: "ti-device-tv", plug: "ti-plug", router: "ti-router",
+      vacuum: "ti-robot", dishwasher: "ti-tools-kitchen-2", dryer: "ti-wash-machine", projector: "ti-stars", battery: "ti-battery-charging", camera: "ti-camera", garagedoor: "ti-garage" };
+    const ICON_ID = Object.fromEntries(DEV.filter((d) => d.icon).map((d) => [d.id, d.icon]));
+    const ICON = (d) => ICON_ID[d.id] || ICONS[d.kind] || "ti-point";
+    // on (has power) is a filled badge; working (actually doing something) adds the moving arc
+    function ringLook(div, d) { const rel = REL[d.id] || {}, hs = (k) => (HS[rel[k]] || {}).state, na = !!(d.unavail || d.missing || LIVE.status === "off");
+      let on = !!d.on, work = false, prog = null, warn = false, tint = "#5fd4c6";
+      if (isLamp(d)) tint = d.tint || "#ffd28a";
+      else if (d.kind === "ac" || d.kind === "dyson") { const a = d.action || (d.mode === "heat" ? "heating" : d.mode === "cool" ? "cooling" : d.on ? "fan" : "off"); work = on && ["cooling", "heating", "drying", "fan"].includes(a); tint = a === "heating" ? "#ffa36b" : a === "cooling" ? "#7fb8ff" : "#5fd4c6"; }
+      else if (d.kind === "speaker") { on = d.state === "playing"; work = on; }
+      else if (d.kind === "screen" || d.kind === "tv") { on = d.on !== undefined ? !!d.on : d.state === "playing"; work = d.state === "playing"; }
+      else if (d.kind === "vacuum") { on = !!d.state && d.state !== "docked"; work = d.state === "cleaning" || d.state === "returning"; warn = d.state === "error"; }
+      else if (d.kind === "dishwasher") { const op = String(hs("op") || "").toLowerCase(), p = parseFloat(hs("prog")); work = op === "run"; if (work && !isNaN(p)) prog = p; warn = hs("door") === "open" || hs("salt") === "on" || hs("rinse") === "on"; }
+      else if (d.kind === "battery") { on = true; prog = DATA.power.battery; tint = "#9bea91"; }
+      else if (d.kind === "garagedoor") { on = d.state === "open"; warn = on; tint = "#EF9F27"; }
+      else if (d.kind === "camera") { on = d.state === "recording" || d.state === "streaming"; work = on; }
+      div.classList.toggle("na", na); div.classList.toggle("on", on && !na); div.classList.toggle("work", work && !na && prog == null); div.classList.toggle("prog", prog != null && !na); div.classList.toggle("warn", warn && !na);
+      div.style.setProperty("--tint", tint); if (prog != null) div.style.setProperty("--p", Math.max(0, Math.min(100, prog)));
+      div.setAttribute("aria-label", `${shortName(d)}, ${STATE(d)}`); }
+    // live bits: a warm pool of light from each lit lamp, air streaming from running air cons
+    const pools = [], flows = [];
+    const devs = []; view.devMeshes.forEach((g2) => devs.push(g2));
+    function refresh() {
+      pools.forEach((p) => sc.remove(p)); pools.length = 0;
+      DEV.forEach((d) => {
+        const on = !!d.on, gm = devs.find((g2) => g2.userData.dev === d); if (!gm) return;
+        gm.traverse((o) => { if (!o.isMesh) return; if (o === d.bulb || (d.extra || []).includes(o)) { if (on) { o.material = new THREE.MeshBasicMaterial({ color: col(d.tint) }); } else o.material = OFFM; } });
+        if (d.bulb) d.bulb.visible = true;
+        if (d.screen) d.screen.material = d.on ? SCREEN_ON : SCREEN_OFF;
+        if (d.flow) { d.flow.visible = !!d.on; d.flow.material.color.set((d.mode || "").toLowerCase() === "cool" ? 0x9fd0ff : (d.mode || "").toLowerCase() === "heat" ? 0xffb38a : 0xd8e8ff); }
+        if (d.removed) gm.visible = false;
+        if (d.led) d.led.visible = d.kind === "camera" || d.kind === "vacuum" || !!d.on;
+        if (d.ring) d.ring.visible = d.state === "playing";
+        if (d.level) d.level.scale.y = (DATA.power.battery || 70) / 100;
+        if (isLamp(d) && on) [d.bulb, ...(d.kind === "down" ? d.extra : [])].forEach((b2) => { if (!b2 || pools.length >= 12) return; const w2 = new THREE.Vector3(); b2.getWorldPosition(w2);
+          const pl = new THREE.PointLight(col(d.tint), (d.kind === "plantlamp" ? 0.9 : 2.0) * Math.PI * ((d.bri ?? 100) / 100), 0, 2); /* no cut-off: light fades with the square of distance, as a real bulb's does */ pl.position.copy(w2).setY(Math.min(w2.y, 2.2)); sc.add(pl); pools.push(pl); });
+        rings.filter((r) => r.d === d).forEach((r) => ringLook(r.div, d));
+      });
+      tintGlass(cutGlass, 1);
+    }
+    // the info panel for the tapped device
+    const STATE = (d) => { if (LIVE.status === "off") return "Unknown"; if (d.missing) return "Not found in Home Assistant"; if (d.unavail) return "Unavailable";
+      const inRoom = d.cur != null ? `${d.cur}° in the room` : "", rel = REL[d.id] || {}, hs = (k) => { const v = (HS[rel[k]] || {}).state; return v === "unavailable" || v === "unknown" ? null : v; };
+      if (d.kind === "dyson") return d.on ? [d.mode === "heat" ? "Heating" + (d.temp != null ? ` to ${d.temp}°` : "") : "Purifying", d.pct ? `fan ${d.pct}%` : "", hs("aq") ? `air ${String(hs("aq")).toLowerCase()}` : ""].filter(Boolean).join(", ") : ["Off", inRoom].filter(Boolean).join(", ");
+      if (d.kind === "ac") return [d.on ? (d.mode && d.mode !== "off" ? modeName(d.mode) : "On") + (d.temp != null ? ` to ${d.temp}°` : "") : "Off", inRoom].filter(Boolean).join(", ");
+      if (d.kind === "dishwasher") { const op = hs("op"); if (!op) return d.on ? "On" : "Off"; const o = String(op).toLowerCase(), p = hs("prog"), f = hs("fin"), bits = [o === "run" ? "Running" : o === "delayedstart" ? "Waiting to start" : cap(o)];
+        if (p && !isNaN(+p) && o === "run") bits.push(Math.round(+p) + "%"); if (f && !isNaN(Date.parse(f))) bits.push("done " + new Date(f).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }));
+        if (hs("door") === "open") bits.push("door open"); if (hs("salt") === "on") bits.push("salt low"); if (hs("rinse") === "on") bits.push("rinse aid low"); return bits.join(", "); }
+      if (d.kind === "projector") return d.on ? ["On", d.dome ? "dome" : "", d.laser ? "laser" : ""].filter(Boolean).join(", ") : "Off";
+      if (d.kind === "vacuum" && hs("batt") && !isNaN(+hs("batt"))) return cap(d.state || "docked") + `, ${Math.round(+hs("batt"))}%`;
+      if ((d.kind === "screen" || d.kind === "tv") && d.on !== undefined) return !d.on ? "Off" : d.state === "playing" ? "Playing" : d.state && !["off", "standby"].includes(d.state) ? cap(d.state) : "On";
+      if (isLamp(d)) return d.on ? (d.group ? `On, all ${d.group.length}` : "On") + (d.bri && d.bri < 100 ? `, ${d.bri}%` : "") : "Off";
+      if (d.kind === "speaker" || d.kind === "screen" || d.kind === "tv") { const st = d.state || (d.on === false ? "off" : "idle"); return st === "playing" ? "Playing" : cap(st); }
+      if (d.kind === "vacuum") return cap(d.state || "docked");
+      if (d.kind === "battery") return `${DATA.power.battery}% charged`;
+      if (d.kind === "garagedoor") return d.state === "open" ? "Open" : "Closed";
+      if (d.kind === "camera") return cap(d.state || "idle");
+      return d.on === undefined ? "Idle" : d.on ? "On" : "Off"; };
+    // the panel: every room with its devices (a way in that doesn't depend on the rings), or one device in detail
+    const ringsOf = (d) => rings.filter((r) => r.d === d);
+    function focusDevice(d) { const f = d.outside ? 0 : ROOMS.find((Q) => Q.id === d.room)?.f ?? 0; if (!view.floors[f].visible) setFloor(String(f)); closeSpread(); const R2 = ringsOf(d)[0]; if (R2) openRing(R2); show(d); }
+    // tap a room (on the plan, or its label) to list only its devices; tap it again for every room
+    let roomFilter = null, roomMark = null;
+    const roomName = (id) => id === "out" ? "Outside" : ROOMS.find((R) => R.id === id)?.name || "";
+    const MARK_FILL = new THREE.MeshBasicMaterial({ color: 0x0f8f86, transparent: true, opacity: 0.22, depthWrite: false }), MARK_LINE = new THREE.LineBasicMaterial({ color: 0x5fe0d4 });
+    function markRoom() { if (roomMark) { roomMark.parent.remove(roomMark); roomMark = null; }
+      labels.forEach((L) => L.div.setAttribute("aria-pressed", String(L.div.dataset.room === roomFilter)));
+      const R = ROOMS.find((Q) => Q.id === roomFilter); if (!R) return; roomMark = new THREE.Group();
+      R.r.forEach(([a, b, c, d]) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(c - a, d - b), MARK_FILL); p.rotation.x = -Math.PI / 2; p.position.set((a + c) / 2, 0.015, (b + d) / 2); p.renderOrder = 2; roomMark.add(p);
+        roomMark.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([[a, b], [c, b], [c, d], [a, d]].map(([x, z]) => new THREE.Vector3(x, 0.03, z))), MARK_LINE)); });
+      view.floors[R.f].add(roomMark); }
+    function toggleRoom(id) { roomFilter = roomFilter === id ? null : id; markRoom(); openRing(null); closeSpread();
+      const R = ROOMS.find((Q) => Q.id === roomFilter); if (R && !view.floors[R.f].visible) setFloor(String(R.f));
+      overview(); el.querySelector("#hvInfo").scrollTop = 0; }
+    function roomAt(e) { const r = cv.getBoundingClientRect(); ray2.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), cam);
+      const hit = new THREE.Vector3(); if (!ray2.ray.intersectPlane(floorPlane, hit)) return;
+      for (const f of [1, 0]) { const fl = view.floors[f]; if (!fl.visible) continue; const x = hit.x - view.root.position.x - fl.position.x, z = hit.z - view.root.position.z - fl.position.z, R = roomOf(f, x, z);
+        if (R) { toggleRoom(R.id); return; } if (f === 0 && x > -0.5 && x < 11.5 && z > -0.5 && z < 10.2) { toggleRoom("out"); return; } } }
+    function overview() { const fa = document.activeElement, ds = fa && fa.dataset, fsel = ds ? (ds.sw ? `[data-sw="${CSS.escape(ds.sw)}"]` : ds.id ? `[data-id="${CSS.escape(ds.id)}"]` : ds.room ? `[data-room="${CSS.escape(ds.room)}"]` : ds.clear !== undefined ? "[data-clear]" : null) : null; // keep keyboard focus through live updates
+      shownD = null; el.querySelector("#hvInfo").classList.remove("detail");
+      const box = el.querySelector("#hvDev"), live = DEV.filter((d) => !d.removed);
+      let groups = [...ROOMS.map((R) => [R.id, R.name, live.filter((d) => !d.outside && d.room === R.id)]), ["out", "Outside", live.filter((d) => d.outside)]];
+      groups = roomFilter ? groups.filter(([id]) => id === roomFilter) : groups.filter(([, , l]) => l.length);
+      const row = (d) => `<li><button type="button" class="hvRow" data-id="${esc(d.id)}"><span><i class="ti ${ICON(d)}" aria-hidden="true"></i>${esc(shortName(d))}</span><span class="hvSt${(d.on || d.state === "playing" || d.state === "cleaning") ? " on" : ""}">${esc(STATE(d))}</span></button>${d.on !== undefined && !d.unavail && !d.missing ? `<button type="button" class="hvSw" role="switch" aria-checked="${!!d.on}" aria-label="${esc(shortName(d))}" data-sw="${esc(d.id)}"></button>` : ""}</li>`;
+      box.innerHTML = (roomFilter ? `<div class="hvFilter" role="status"><span>Showing <b>${esc(roomName(roomFilter))}</b></span><button type="button" class="hvChip" data-clear>All rooms<span aria-hidden="true"> ×</span></button></div>` : "")
+        + groups.map(([id, name, list]) => `<section class="hvRoom"><h3><button type="button" class="hvRoomBtn" data-room="${esc(id)}" aria-pressed="${roomFilter === id}"><span>${esc(name)}</span><span class="hvCount">${list.length}</span></button></h3>${list.length ? `<ul>${list.map(row).join("")}</ul>` : `<p class="hvEmpty">No devices here yet.</p>`}</section>`).join("");
+      box.querySelectorAll("[data-room]").forEach((b2) => (b2.onclick = () => toggleRoom(b2.dataset.room)));
+      const clr = box.querySelector("[data-clear]"); if (clr) clr.onclick = () => toggleRoom(roomFilter);
+      box.querySelectorAll("[data-id]").forEach((b2) => (b2.onclick = () => focusDevice(DEV.find((d) => d.id === b2.dataset.id))));
+      box.querySelectorAll("[data-sw]").forEach((b2) => (b2.onclick = () => { const d = DEV.find((q) => q.id === b2.dataset.sw); if (!setTo(d, "on", !d.on, `${d.on ? "Turn off" : "Turn on"} ${shortName(d)}`)) return; refresh(); tintGlass(worldGlass, window.LIGHT_NOW ? window.LIGHT_NOW.night : 0); if (openR && openR.d === d) fillRing(openR); overview(); }));
+      if (fsel) { const nf = box.querySelector(fsel); if (nf) nf.focus(); } }
+    // ---- one device in detail: everything Home Assistant reports about it, and a control for each thing you can change ----
+    let shownD = null, allOpen = false, panelBusy = false, stepBusy = false; const FULL = {}; // each device's whole record, fetched when its panel opens
+    el.querySelector("#hvInfo").addEventListener("pointerdown", () => (panelBusy = true)); // don't redraw under a finger mid-drag
+    ["pointerup", "pointercancel"].forEach((t) => addEventListener(t, () => setTimeout(() => (panelBusy = false), 250)));
+    function loadFull(d, fresh) { if (!LIVE.mcp) return; LIVE.mcp.callTool(HA, "ha_get_state", { entity_id: d.id }, { cache: fresh ? { refresh: true, gcTime: 300000 } : { staleTime: 20000, gcTime: 300000 } })
+      .then((r) => { const p = (r && r.payload) || {}, rec = p.data && p.data.state !== undefined ? p.data : p.state !== undefined ? p : null; if (!rec) return; FULL[d.id] = rec; if (shownD === d && !panelBusy && !stepBusy) show(d, true); }).catch(() => {}); }
+    function setAttr(d, attr, value, svc, label) { const a = FULL[d.id] && FULL[d.id].attributes, prev = a ? a[attr] : undefined; if (a) a[attr] = value; show(d, true);
+      haDo(d, svc, label).then((ok) => { if (!ok && a) { a[attr] = prev; if (shownD === d) show(d, true); } setTimeout(() => loadFull(d, true), 1600); }); }
+    const after = (d) => { refresh(); tintGlass(worldGlass, window.LIGHT_NOW ? window.LIGHT_NOW.night : 0); if (openR) fillRing(openR); if (shownD === d) show(d, true); };
+    const h = (tag, props = {}, ...kids) => { const n = document.createElement(tag); for (const [k, v] of Object.entries(props)) { if (v == null || v === false) continue;
+        if (k === "class") n.className = v; else if (k === "text") n.textContent = v; else if (k === "data") Object.assign(n.dataset, v); else if (k.startsWith("on")) n[k] = v; else n.setAttribute(k, v === true ? "" : String(v)); }
+      kids.flat(Infinity).forEach((c) => c != null && c !== false && n.append(c)); return n; };
+    const fieldRow = (label, ctl, stack) => h("div", { class: "hvF" + (stack ? " stack" : "") }, h("span", { class: "hvL" }, label), ctl);
+    const toggle = (k, label, on, fn) => h("button", { type: "button", class: "hvSw", role: "switch", "aria-checked": String(!!on), "aria-label": label, data: { k }, onclick: fn });
+    const btn = (k, text, fn, main) => h("button", { type: "button", class: main ? "main" : null, data: { k }, onclick: fn }, text);
+    // a short list is a row of buttons; a long one is a native select, which phones show as a proper picker
+    const choose = (k, label, opts, cur, fn) => opts.length > 5 || opts.some(([, t]) => String(t).length > 14)
+      ? h("select", { class: "hvSel", "aria-label": label, data: { k }, onchange: (e) => fn(e.target.value) }, opts.some(([v]) => v === cur) ? null : h("option", { value: "", disabled: true, selected: true }, "Choose…"), opts.map(([v, t]) => h("option", { value: v, selected: v === cur }, t)))
+      : h("div", { class: "hvSeg2", role: "group", "aria-label": label }, opts.map(([v, t]) => h("button", { type: "button", "aria-pressed": String(v === cur), data: { k: k + ":" + v }, onclick: () => fn(v) }, t)));
+    const slider = (k, label, min, max, step, val, fmt, fn) => { const out = h("output", {}, fmt(val)), pct = (v) => ((v - min) / (max - min)) * 100;
+      const inp = h("input", { type: "range", class: "hvSl", min, max, step, value: val, "aria-label": label, "aria-valuetext": fmt(val), data: { k } }); inp.style.setProperty("--p", pct(val) + "%");
+      inp.oninput = () => { const v = +inp.value; out.textContent = fmt(v); inp.setAttribute("aria-valuetext", fmt(v)); inp.style.setProperty("--p", pct(v) + "%"); };
+      inp.onchange = () => fn(+inp.value); return h("div", { class: "hvRange" }, inp, out); }; // sends once, when you let go
+    const stepper = (k, label, val, step, min, max, fmt, fn) => { let cur = val, t = 0; const out = h("output", { "aria-live": "polite" }, fmt(val));
+      const bump = (s) => { cur = Math.min(max, Math.max(min, Math.round((cur + s) / step) * step)); out.textContent = fmt(cur); stepBusy = true; clearTimeout(t); t = setTimeout(() => { stepBusy = false; fn(cur); }, 700); }; // taps settle, then one change is sent
+      return h("div", { class: "hvStep", role: "group", "aria-label": label }, h("button", { type: "button", "aria-label": "Lower", data: { k: k + "-" }, onclick: () => bump(-step) }, "−"), out, h("button", { type: "button", "aria-label": "Raise", data: { k: k + "+" }, onclick: () => bump(step) }, "+")); };
+    const COLOURS = [["#9d8cff", "Violet"], ["#ffd28a", "Warm white"], ["#f4f1e8", "White"], ["#7fd6c8", "Teal"], ["#e08cff", "Pink"], ["#ff7a6b", "Coral"]];
+    const swatches = (d) => h("div", { class: "hvSwatch", role: "group", "aria-label": "Colour" }, COLOURS.map(([c, n]) => { const b = h("button", { type: "button", "aria-label": n, title: n, "aria-pressed": String(d.tint === c), data: { k: "c" + c }, onclick: () => { setTo(d, "tint", c, `${n}, ${shortName(d)}`); after(d); } }); b.style.background = c; return b; }));
+    function controls(d) { const A = (FULL[d.id] && FULL[d.id].attributes) || {}, out = [], nm = shortName(d), dom = d.id.split(".")[0];
+      if (d.missing || d.unavail || LIVE.status === "off") return out;
+      // power, modes, fan speeds, colours and the play buttons are in the quick actions above; these are the finer settings
+      if (dom === "light") { const cm = A.supported_color_modes || [];
+        if (!d.noDim) out.push(fieldRow("Brightness", slider("bri", "Brightness", 1, 100, 1, d.bri ?? 100, (v) => v + "%", (v) => { setTo(d, "bri", v, `Brightness ${v}%, ${nm}`); after(d); }), true));
+        if (cm.includes("color_temp") && A.min_color_temp_kelvin && A.max_color_temp_kelvin) out.push(fieldRow("Colour temperature", slider("ct", "Colour temperature", A.min_color_temp_kelvin, A.max_color_temp_kelvin, 50, A.color_temp_kelvin || Math.round((A.min_color_temp_kelvin + A.max_color_temp_kelvin) / 2), (v) => v + " K", (v) => setAttr(d, "color_temp_kelvin", v, ["light", "turn_on", { color_temp_kelvin: v }], `Colour temperature ${v} K, ${nm}`)), true));
+
+        if (Array.isArray(A.effect_list) && A.effect_list.length) out.push(fieldRow("Effect", choose("effect", "Effect", A.effect_list.map((v) => [v, cap(v)]), A.effect, (v) => setAttr(d, "effect", v, ["light", "turn_on", { effect: v }], `Effect ${v}, ${nm}`)), true)); }
+      if (dom === "climate") { const modes = (A.hvac_modes || d.modes || []).filter((m) => m !== "off"), fans = A.fan_modes || d.fans || [];
+
+        const t0 = d.temp ?? A.temperature; if (t0 != null) out.push(fieldRow("Set to", stepper("temp", "Target temperature", t0, A.target_temp_step || d.step || 1, d.tmin ?? A.min_temp ?? 10, d.tmax ?? A.max_temp ?? 31, (v) => v + "°", (v) => { setTo(d, "temp", v, `Set ${nm} to ${v}°`); after(d); })));
+
+        [["preset", "Preset", "preset_modes", "preset_mode", "set_preset_mode"], ["swing", "Vertical swing", "swing_modes", "swing_mode", "set_swing_mode"], ["swingh", "Horizontal swing", "swing_horizontal_modes", "swing_horizontal_mode", "set_swing_horizontal_mode"]].forEach(([k, label, list, attr, svc]) => {
+          if (Array.isArray(A[list]) && A[list].length > 1) out.push(fieldRow(label, choose(k, label, A[list].map((v) => [v, cap(v)]), A[attr], (v) => setAttr(d, attr, v, ["climate", svc, { [attr]: v }], `${label} ${cap(v)}, ${nm}`)), true)); }); }
+      if (dom === "media_player" && d.state !== "off") { const sf = A.supported_features, has = (b) => sf == null || (sf & b) !== 0, playing = d.state === "playing";
+        if (has(16) || has(32)) out.push(h("div", { class: "hvBtns" }, has(16) ? btn("prev", "Previous", () => haDo(d, ["media_player", "media_previous_track"], "Previous track, " + nm)) : null,
+          has(32) ? btn("next", "Next", () => haDo(d, ["media_player", "media_next_track"], "Next track, " + nm)) : null));
+        if (has(4)) out.push(fieldRow("Volume", slider("vol", "Volume", 0, 100, 1, d.vol ?? 0, (v) => v + "%", (v) => { setTo(d, "vol", v, `Volume ${v}%, ${nm}`); after(d); }), true));
+        if (has(8)) out.push(fieldRow("Mute", toggle("muted", "Mute " + nm, d.muted, () => { setTo(d, "muted", !d.muted, (d.muted ? "Unmute " : "Mute ") + nm); after(d); })));
+        if (Array.isArray(A.source_list) && A.source_list.length) out.push(fieldRow("Source", choose("src", "Source", A.source_list.map((v) => [v, v]), A.source, (v) => setAttr(d, "source", v, ["media_player", "select_source", { source: v }], `Source ${v}, ${nm}`)), true));
+        if (Array.isArray(A.sound_mode_list) && A.sound_mode_list.length) out.push(fieldRow("Sound mode", choose("snd", "Sound mode", A.sound_mode_list.map((v) => [v, cap(v)]), A.sound_mode, (v) => setAttr(d, "sound_mode", v, ["media_player", "select_sound_mode", { sound_mode: v }], `Sound mode ${v}, ${nm}`)), true)); }
+      if (dom === "vacuum") { const st = d.state;
+
+        if (Array.isArray(A.fan_speed_list) && A.fan_speed_list.length) out.push(fieldRow("Suction", choose("fs", "Suction", A.fan_speed_list.map((v) => [v, cap(v)]), A.fan_speed, (v) => setAttr(d, "fan_speed", v, ["vacuum", "set_fan_speed", { fan_speed: v }], `Suction ${cap(v)}, ${nm}`)), true)); }
+      return out; }
+    // the ring's actions, laid out as buttons: power as a switch, each group as a labelled row
+    function quickSection(d) { const out = []; let row = [];
+      const mk = (it, inGroup) => { const [short, full, fn, cur, swatch] = it; const b = h("button", { type: "button", class: swatch ? "sw" : null, "aria-pressed": inGroup || cur ? String(!!cur) : null, "aria-label": swatch || inGroup ? full : null, title: swatch ? full : null, data: { k: "q:" + full }, onclick: () => { fn(); after(d); } }, swatch ? null : inGroup ? short : full); if (swatch) b.style.background = swatch; return b; };
+      const flush = () => { if (row.length) out.push(h("div", { class: "hvBtns", role: "group", "aria-label": "Actions" }, row)); row = []; };
+      OPTS(d).forEach((it) => { if (!Array.isArray(it)) { flush(); const os = it.opts(); out.push(fieldRow(it.full, h("div", { class: "hvSeg2" + (os.some((o) => o[4]) ? " hvSwatch" : ""), role: "group", "aria-label": it.full }, os.map((o) => mk(o, true))), true)); return; }
+        if (it[5] === "tmp") return; // the temperature stepper below covers these
+        if (it[5] === "pw") { flush(); out.push(fieldRow("Power", toggle("on", shortName(d) + " power", d.on, () => { it[2](); after(d); }))); return; }
+        row.push(mk(it)); });
+      flush(); return out; }
+    const HIDE = new Set(["access_token", "entity_picture", "friendly_name"]);
+    const fmtVal = (v) => v == null ? "—" : Array.isArray(v) ? v.map(String).join(", ") || "—" : typeof v === "object" ? JSON.stringify(v).slice(0, 160) : typeof v === "boolean" ? (v ? "Yes" : "No") : String(v);
+    const ago = (iso) => { const s = (Date.now() - Date.parse(iso)) / 1000; return !(s >= 0) ? "" : s < 60 ? "Just now" : s < 3600 ? Math.round(s / 60) + " min ago" : s < 86400 ? Math.round(s / 3600) + " h ago" : new Date(iso).toLocaleDateString(); };
+    function show(d, quiet) { const box = el.querySelector("#hvDev"), info = el.querySelector("#hvInfo"), same = shownD === d, act = document.activeElement, wasIn = box.contains(act), k = wasIn && act.dataset ? act.dataset.k : null, top = info.scrollTop;
+      shownD = d; info.classList.add("detail");
+      const F = FULL[d.id], room = d.outside ? "Outside" : ROOMS.find((R) => R.id === d.room)?.name || "", ctl = controls(d), q = quickSection(d);
+      const pairs = [["State in Home Assistant", F ? F.state : null], d.cur != null ? ["Room temperature", d.cur + "°"] : null, d.title ? ["Media", d.title] : null, F && F.last_changed ? ["Last changed", ago(F.last_changed)] : null,
+        d.guess ? ["Where", "Position assumed: use Edit, Move on its ring"] : null, ["Entity", d.id]].filter((p) => p && p[1] != null && p[1] !== "");
+      const attrs = F ? Object.entries(F.attributes || {}).filter(([n]) => !HIDE.has(n)) : [];
+      box.replaceChildren(
+        h("button", { type: "button", class: "hvBack", data: { k: "back" }, onclick: () => { openRing(null); overview(); } }, h("span", { "aria-hidden": "true" }, "‹ "), roomFilter ? roomName(roomFilter) : "All rooms"),
+        h("div", { class: "kind" }, room), h("h3", { id: "hvDetT", tabindex: "-1" }, shortName(d)), h("p", { class: "hvNow" }, STATE(d)),
+        q.length ? h("div", { class: "hvCtl", role: "group", "aria-label": "Quick actions" }, q) : null,
+        ctl.length ? [h("h4", { class: "hvSub" }, "Settings"), h("div", { class: "hvCtl", role: "group", "aria-label": "Settings" }, ctl)] : null,
+        q.length || ctl.length ? null : h("p", { class: "hvEmpty" }, d.missing ? "Home Assistant doesn't have this device." : d.unavail ? "Home Assistant can't reach this device right now." : LIVE.status === "off" ? "Connect Home Assistant to change this device." : "Nothing to change here: Home Assistant only reports this one."),
+        h("h4", { class: "hvSub" }, "Details"), h("dl", { class: "hvDl" }, pairs.map(([a, b]) => [h("dt", { text: a }), h("dd", { text: String(b) })])),
+        attrs.length ? h("details", { class: "hvAll", open: allOpen, ontoggle: (e) => (allOpen = e.target.open) }, h("summary", { data: { k: "all" } }, `All attributes (${attrs.length})`), h("dl", { class: "hvDl" }, attrs.map(([n, v]) => [h("dt", { text: cap(n) }), h("dd", { text: fmtVal(v) })])))
+          : LIVE.mcp ? null : h("p", { class: "hvEmpty" }, "Full details appear once Home Assistant is connected."));
+      const back = k && box.querySelector(`[data-k="${CSS.escape(k)}"]`); if (back) back.focus(); else if (wasIn && !same) box.querySelector("#hvDetT").focus(); // keyboard users stay where they were
+      info.scrollTop = same ? top : 0; if (!quiet) loadFull(d); }
+    // orbiting
+    const orb = { yaw: 0, pitch: 1.52, dist: 46, tx: 0, tz: 0, goal: null };
+    const place2 = () => { cam.position.set(orb.tx + Math.sin(orb.yaw) * Math.cos(orb.pitch) * orb.dist, Math.sin(orb.pitch) * orb.dist, orb.tz + Math.cos(orb.yaw) * Math.cos(orb.pitch) * orb.dist); cam.lookAt(orb.tx, 0, orb.tz); };
+    const cv = r2.domElement; let drag = null; const pts2 = new Map();
+    const stageEl = el.querySelector("#hvStage");
+    /* Rings close together fan out: point at (or tap) a crowded spot and its rings spread round it, each with its name,
+       so you can pick one. Pointing at a spread ring opens its menu; moving away closes the group again. */
+    let spread = null; // { set, cx, cy, r }
+    const shown = (R2) => [R2.x + (R2.ox || 0), R2.y + (R2.oy || 0)];
+    function clusterOf(R2) { return rings.filter((Q) => Q.div.style.display !== "none" && Math.hypot(Q.x - R2.x, Q.y - R2.y) < (TOUCH ? 44 : 34)); } /* a fingertip covers more than a pointer */
+    function spreadOut(set) { const n = set.length, r = Math.max(TOUCH ? 60 : 46, n * (TOUCH ? 14 : 17)), sr = stageEl.getBoundingClientRect(), pad = r + (TOUCH ? 34 : 26), lim = (v, lo, hi) => (lo > hi ? (lo + hi) / 2 : Math.min(hi, Math.max(lo, v)));
+      const cx = lim(set.reduce((a, Q) => a + Q.x, 0) / n, pad, sr.width - pad), cy = lim(set.reduce((a, Q) => a + Q.y, 0) / n, pad, sr.height - pad); /* wide enough apart for a finger, and kept on screen near the edges */
+      set.forEach((Q, k) => { const a = -Math.PI / 2 + (k * 2 * Math.PI) / set.length; Q.tox = cx + Math.cos(a) * r - Q.x; Q.toy = cy + Math.sin(a) * r - Q.y; Q.div.classList.add("spread"); });
+      spread = { set, cx, cy, r }; }
+    function closeSpread() { if (!spread) return; spread.set.forEach((Q) => { Q.tox = Q.toy = 0; Q.div.classList.remove("spread"); }); spread = null; }
+    function pointAt(x, y, tap) {
+      if (openR) { const [ox, oy] = shown(openR); if (Math.hypot(ox + (openR.mx || 0) - x, oy + (openR.my || 0) - y) < 120) return; openRing(null); }
+      if (spread) { let best = null, bd = TOUCH ? 32 : 26; spread.set.forEach((Q) => { const [qx, qy] = shown(Q), dd = Math.hypot(qx - x, qy - y); if (dd < bd) { bd = dd; best = Q; } });
+        if (best) { openRing(best); return; } if (Math.hypot(spread.cx - x, spread.cy - y) < spread.r + 40) return; closeSpread(); }
+      let best = null, bd = tap ? 30 : 46; rings.forEach((R2) => { if (R2.div.style.display === "none") return; const dd = Math.hypot(R2.x - x, R2.y - y); if (dd < bd) { bd = dd; best = R2; } });
+      if (!best) return; const set = clusterOf(best); if (set.length > 1) spreadOut(set); else openRing(best); }
+    stageEl.addEventListener("pointermove", (e) => { if (drag && drag.moved > 6) return; const r = stageEl.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+      if (moveR) { followMove(e); return; } if (e.pointerType === "touch") return; pointAt(x, y, false); });
+    stageEl.addEventListener("pointerleave", () => { openRing(null); closeSpread(); });
+    stageEl.addEventListener("pointerup", (e) => { if (moveR) { followMove(e); endMove(true); } }, true);
+    /* ---- Edit furniture: click a piece (or a device, air cons included) to select it, drag it to move it,
+       and use the panel (or the arrow keys and R) to nudge, resize and turn it. Saved like device positions. ---- */
+    let furnish = false, sel = null, pdrag = null, selBox = null;
+    /* Devices that sit on a piece of furniture (the Echo Show on the fridge, the dryer on the washer, the projectors on their stand, the speaker on the
+       bedside, the hub and screen on the desk) move and turn with it. Wall and ceiling things, and anything standing on the floor, stay put. */
+    const devGroup = (d) => devs.find((g2) => g2.userData.dev === d);
+    const STAY = new Set(["ac", "camera", "garagedoor", "light", "router", "battery", "vacuum", "dyson", "grow"]);
+    const pieceAt = (o) => { const P = o.userData.piece, e = FEDIT[P.id] || {}; return { x: P.base[0] + (e.dx || 0) * P.S, z: P.base[1] + (e.dz || 0) * P.S, r: ((e.rot || 0) * Math.PI) / 180 }; };
+    function riders(o) { const P = o.userData.piece, e = FEDIT[P.id] || {}, at = pieceAt(o), turned = Math.round((((e.rot || 0) % 180) + 180) % 180 / 90) === 1;
+      const hw = (turned ? P.size[1] * (e.sz || 1) : P.size[0] * (e.sx || 1)) / 2 + 0.05, hd = (turned ? P.size[0] * (e.sx || 1) : P.size[1] * (e.sz || 1)) / 2 + 0.05;
+      return DEV.filter((d) => { if (d.removed || d.outside || STAY.has(d.kind) || (d.kind === "plug" && (d.at[2] ?? 0) < 0.5)) return false; // a low plug is a wall socket
+        const f = ROOMS.find((Q) => Q.id === d.room)?.f ?? 0; if (view.floors[f] !== o.parent) return false;
+        return Math.abs(d.at[0] * P.S - at.x) <= hw * P.S && Math.abs(d.at[1] * P.S - at.z) <= hd * P.S && (d.at[2] ?? 0) <= (P.top || 0) + 0.35; }); }
+    function carry(list, from, to) { const a = to.r - from.r, c = Math.cos(a), s = Math.sin(a);
+      list.forEach((d) => { const dx = d.at[0] - from.x, dz = d.at[1] - from.z; d.at[0] = to.x + dx * c + dz * s; d.at[1] = to.z - dx * s + dz * c; d.rot = ((((d.rot || 0) + (a * 180) / Math.PI) % 360) + 360) % 360; d.guess = false;
+        const g2 = devGroup(d); if (g2) { if (d.kind !== "down") { g2.position.x = d.at[0]; g2.position.z = d.at[1]; } g2.rotation.y = Math.atan2(...(d.face || [0, 1])) + (d.rot * Math.PI) / 180; g2.updateMatrixWorld(true); }
+        ringsOf(d).forEach((R2) => R2.obj.getWorldPosition(R2.wp)); }); }
+    const pickables2 = () => [...view.pieces, ...devs.filter((g2) => g2.visible)];
+    const ownerOf = (o) => { while (o && !(o.userData.piece || o.userData.dev)) o = o.parent; return o; };
+    const isDevG = (o) => !!(o && o.userData.dev && !o.userData.piece);
+    const toFloorXZ = (ev, o) => { const r = cv.getBoundingClientRect(); ray2.setFromCamera(new THREE.Vector2(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1), cam);
+      const hit = new THREE.Vector3(); if (!ray2.ray.intersectPlane(floorPlane, hit)) return null; o.parent.worldToLocal(hit); return hit; };
+    function pickAt(ev) { const r = cv.getBoundingClientRect(); ray2.setFromCamera(new THREE.Vector2(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1), cam);
+      for (const h of ray2.intersectObjects(pickables2(), true)) { const o = ownerOf(h.object); if (o && visibleChain(o)) return o; } return null; }
+    function select(o) { sel = o; if (selBox) { sc.remove(selBox); selBox = null; } if (o) { selBox = new THREE.BoxHelper(o, 0x0f8f86); selBox.material.depthTest = false; selBox.renderOrder = 10; sc.add(selBox); } furnPanel(); }
+    function sizeOf(o) { if (o.userData.piece) { const P = o.userData.piece, e = FEDIT[P.id] || {}; return [P.size[0] * (e.sx || 1), P.size[1] * (e.sz || 1)]; }
+      const b = new THREE.Box3().setFromObject(o); return [(b.max.x - b.min.x), (b.max.z - b.min.z)]; }
+    function edit(o, ch) { remember((ch.reset ? "Reset " : ch.rot ? "Turned " : ch.w || ch.d ? "Resized " : "Moved ") + (o.userData.piece ? o.userData.piece.name : shortName(o.userData.dev))); // apply a change to the selected piece or device, then save
+      const rid = o.userData.piece ? riders(o) : [], from = o.userData.piece ? pieceAt(o) : null; // devices sitting on it come along
+      if (o.userData.piece) { const P = o.userData.piece, e = (FEDIT[P.id] = { dx: 0, dz: 0, sx: 1, sz: 1, rot: 0, ...(FEDIT[P.id] || {}) });
+        if (ch.move) { e.dx = +(e.dx + ch.move[0]).toFixed(3); e.dz = +(e.dz + ch.move[1]).toFixed(3); } if (ch.to) { e.dx = +((ch.to[0] - P.base[0]) / P.S).toFixed(3); e.dz = +((ch.to[1] - P.base[1]) / P.S).toFixed(3); }
+        if (ch.w) e.sx = Math.max(0.2, (P.size[0] * e.sx + ch.w) / P.size[0]); if (ch.d) e.sz = Math.max(0.2, (P.size[1] * e.sz + ch.d) / P.size[1]); if (ch.rot) e.rot = (e.rot + ch.rot + 360) % 360; if (ch.reset) delete FEDIT[P.id];
+        placePiece(o); carry(rid, from, pieceAt(o)); }
+      else { const d = o.userData.dev; if (ch.reset) { d.rot = 0; d.sx = d.sz = 1; }
+        if (ch.move) { d.at[0] += ch.move[0]; d.at[1] += ch.move[1]; } if (ch.to) { d.at[0] = ch.to[0]; d.at[1] = ch.to[1]; }
+        if (ch.w) { const w0 = sizeOf(o)[0] / (d.sx || 1); d.sx = Math.max(0.3, ((d.sx || 1) * w0 + ch.w) / w0); } if (ch.d) { const d0 = sizeOf(o)[1] / (d.sz || 1); d.sz = Math.max(0.3, ((d.sz || 1) * d0 + ch.d) / d0); } if (ch.rot) d.rot = ((d.rot || 0) + ch.rot + 360) % 360;
+        if (d.kind !== "down") { o.position.x = d.at[0]; o.position.z = d.at[1]; } o.rotation.y = Math.atan2(...(d.face || [0, 1])) + ((d.rot || 0) * Math.PI) / 180; o.scale.set(d.sx || 1, 1, d.sz || 1);
+        if (!d.outside) { const f = ROOMS.find((Q) => Q.id === d.room)?.f ?? 0, room = roomOf(f, d.at[0], d.at[1]); if (room) d.room = room.id; } d.guess = false; }
+      o.updateMatrixWorld(true); if (selBox) selBox.update(); savePos(); refresh(); furnPanel(); }
+    function furnPanel() { const box = el.querySelector("#hvDev"); if (!furnish) return;
+      if (!sel) { box.innerHTML = `<h3>Edit furniture</h3><p class="hvHint">Click a piece of furniture, or a device such as an air con, to select it. Drag it to move it, and use the buttons here to resize or turn it. Changes save as you go.</p>`; return; }
+      const nm = sel.userData.piece ? sel.userData.piece.name : sel.userData.dev.name.replace(/ - Smart Power Monitor$/, ""), [w, dd] = sizeOf(sel), rot = sel.userData.piece ? (FEDIT[sel.userData.piece.id] || {}).rot || 0 : sel.userData.dev.rot || 0;
+      box.innerHTML = `<div class="kind">${sel.userData.piece ? "Furniture" : "Device"}</div><h3>${esc(nm)}</h3><p class="hvHint">Drag it on the plan to move it. Arrow keys nudge it 5 cm (Shift for 25 cm), R turns it, Ctrl+Z undoes.</p>
+        <div class="hvEd"><span>Width</span><button type="button" data-ed="w-">−</button><output>${w.toFixed(2)} m</output><button type="button" data-ed="w+">+</button>
+        <span>Depth</span><button type="button" data-ed="d-">−</button><output>${dd.toFixed(2)} m</output><button type="button" data-ed="d+">+</button>
+        <span>Turn</span><button type="button" data-ed="r-" aria-label="Turn 15 degrees left">⟲</button><output>${Math.round(rot)}°</output><button type="button" data-ed="r+" aria-label="Turn 15 degrees right">⟳</button></div>
+        <div class="acts"><button type="button" class="btn" data-ed="r90">Turn 90°</button><button type="button" class="btn" data-ed="reset">Reset this piece</button></div>`;
+      const act = { "w-": { w: -0.05 }, "w+": { w: 0.05 }, "d-": { d: -0.05 }, "d+": { d: 0.05 }, "r-": { rot: -15 }, "r+": { rot: 15 }, r90: { rot: 90 }, reset: { reset: true } };
+      box.querySelectorAll("[data-ed]").forEach((b2) => (b2.onclick = () => edit(sel, act[b2.dataset.ed]))); }
+    function setFurnish(on) { furnish = on; const b = el.querySelector("#hvFurnish"); b.setAttribute("aria-pressed", on); b.textContent = on ? "Done" : "Edit furniture"; el.classList.toggle("furnish", on);
+      openRing(null); closeSpread(); select(null);
+      if (!on) { rings.forEach((R2) => { R2.obj.updateMatrixWorld(true); R2.obj.getWorldPosition(R2.wp); }); el.querySelector(".hvHint").textContent = HINT; overview(); } else furnPanel(); }
+    el.querySelector("#hvFurnish").onclick = () => setFurnish(!furnish);
+    cv.addEventListener("pointerdown", (e) => { if (!furnish) return; const o = pickAt(e); if (!o) { return; } e.stopImmediatePropagation(); cv.setPointerCapture(e.pointerId);
+      if (sel !== o) select(o); const h = toFloorXZ(e, o); pdrag = h && { id: e.pointerId, h0: h, p0: o.position.clone(), moved: false, att: o.userData.piece ? riders(o).map((d) => { const g2 = devGroup(d); return g2 && { g2, d, x0: g2.position.x, z0: g2.position.z }; }).filter(Boolean) : [] }; }, { capture: true });
+    cv.addEventListener("pointermove", (e) => { if (!furnish) return; if (!pdrag) { cv.style.cursor = pickAt(e) ? "move" : ""; return; } e.stopImmediatePropagation(); const h = toFloorXZ(e, sel); if (!h) return;
+      const snap = (v) => Math.round(v / 0.05) * 0.05; sel.position.x = pdrag.p0.x + snap(h.x - pdrag.h0.x); sel.position.z = pdrag.p0.z + snap(h.z - pdrag.h0.z); pdrag.moved = true;
+      pdrag.att.forEach((A) => { A.g2.position.x = A.x0 + sel.position.x - pdrag.p0.x; A.g2.position.z = A.z0 + sel.position.z - pdrag.p0.z; A.g2.updateMatrixWorld(true); ringsOf(A.d).forEach((R2) => R2.obj.getWorldPosition(R2.wp)); }); /* riders follow the drag */ sel.updateMatrixWorld(true); if (selBox) selBox.update(); }, { capture: true });
+    cv.addEventListener("pointerup", (e) => { if (!furnish || !pdrag) return; e.stopImmediatePropagation(); const moved = pdrag.moved; pdrag = null; if (moved) edit(sel, { to: [sel.position.x, sel.position.z] }); }, { capture: true });
+    el.addEventListener("keydown", (e) => { if (!furnish || !sel || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return; const st = e.shiftKey ? 0.25 : 0.05, m = { ArrowLeft: [-st, 0], ArrowRight: [st, 0], ArrowUp: [0, -st], ArrowDown: [0, st] }[e.key];
+      if (m) { e.preventDefault(); edit(sel, { move: m }); } else if (e.key === "r" || e.key === "R") edit(sel, { rot: e.shiftKey ? -15 : 15 }); });
+    el.addEventListener("keydown", (e) => { if (e.key === "Escape" && moveR) { e.stopPropagation(); endMove(false); } }, true);
+    cv.addEventListener("pointerdown", (e) => { if (moveR) return; cv.setPointerCapture(e.pointerId); pts2.set(e.pointerId, [e.clientX, e.clientY]); drag = { x: e.clientX, y: e.clientY, moved: 0 }; });
+    cv.addEventListener("pointermove", (e) => { if (!pts2.has(e.pointerId)) return; const [px, py] = pts2.get(e.pointerId);
+      if (pts2.size === 2) { const [a, b] = [...pts2.values()], d0 = Math.hypot(a[0] - b[0], a[1] - b[1]); pts2.set(e.pointerId, [e.clientX, e.clientY]); const [c, d] = [...pts2.values()], d1 = Math.hypot(c[0] - d[0], c[1] - d[1]); orb.dist = Math.min(110, Math.max(14, orb.dist * d0 / (d1 || d0))); return; }
+      pts2.set(e.pointerId, [e.clientX, e.clientY]); if (e.pointerType === "touch") panBy(e.clientX - px, e.clientY - py); /* phones: one finger moves the map, it doesn't tip it */
+      else { orb.yaw -= (e.clientX - px) * 0.008; orb.pitch = Math.min(1.56, Math.max(0.85, orb.pitch + (e.clientY - py) * 0.005)); } if (drag) drag.moved += Math.abs(e.clientX - px) + Math.abs(e.clientY - py); });
+    cv.addEventListener("pointerup", (e) => { pts2.delete(e.pointerId); if (drag && drag.moved < 6) { const hadMenu = e.pointerType === "touch" && (!!openR || !!spread); openRing(null); closeSpread(); // a tap that only closes a menu doesn't filter
+        if (e.pointerType !== "mouse" && !furnish && !hadMenu) { const r0 = cv.getBoundingClientRect(), tx = e.clientX - r0.left, ty = e.clientY - r0.top, dist = (Q) => Math.hypot(Q.x - tx, Q.y - ty);
+          const near = rings.filter((Q) => Q.div.style.display !== "none" && dist(Q) < 40).sort((p, q) => dist(p) - dist(q));
+          if (near.length > 1) { spreadOut(near); drag = null; return; } if (near.length === 1) { openRing(near[0]); drag = null; return; } } /* a finger near several rings fans them out to pick from; near just one opens it */
+        const r = cv.getBoundingClientRect(), ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), cam);
+        const hit = ray.intersectObjects(view.root.children, true).find((h) => { let o = h.object; while (o && !o.userData.dev) o = o.parent; return o && o.visible !== false && visibleChain(o); });
+        if (hit) { let o = hit.object; while (!o.userData.dev) o = o.parent; show(o.userData.dev); } else if (!furnish && !hadMenu) roomAt(e); }
+      drag = null; });
+    cv.addEventListener("wheel", (e) => { e.preventDefault(); orb.dist = Math.min(110, Math.max(14, orb.dist * (1 + Math.sign(e.deltaY) * 0.1))); }, { passive: false });
+    // what each choice shows, in metres on the plan: [centre x, centre z, width, depth]
+    /* each floor's extent in its own metres [centre x, centre z, width, depth]; where the floors sit decides what Both shows */
+    const LOCAL = [[5.7, 5.0, 11.6, 10.2], [4.1, 3.5, 8.4, 7.2]], WITH_OUT = LOCAL[0], INSIDE = [4.1, 3.55, 8.6, 7.4]; let compact = false;
+    function panBy(dx, dy) { const r = cv.getBoundingClientRect(), ppm = r.height / (2 * Math.tan((cam.fov * Math.PI) / 360) * orb.dist), c = Math.cos(orb.yaw), s = Math.sin(orb.yaw);
+      orb.tx -= (dx * c + dy * s) / ppm; orb.tz -= (-dx * s + dy * c) / ppm; const [cx, cz, w, dd] = frameOf(floorMode); orb.tx = Math.min(cx + w / 2, Math.max(cx - w / 2, orb.tx)); orb.tz = Math.min(cz + dd / 2, Math.max(cz - dd / 2, orb.tz)); } /* stays over the house */
+    let floorMode = "both", stacked = false;
+    function arrange(st) { stacked = st; view.floors[1].position.x = st ? 0 : 12.2; view.floors[1].position.z = st ? -8.1 : 0; /* tall screens: upstairs above downstairs, lined up as built */
+      if (view.north) view.north.position.set(st ? 0.6 : 13.5, 0, st ? -12.2 : -5.5);
+      view.root.updateMatrixWorld(true); rings.forEach((R2) => R2.obj.getWorldPosition(R2.wp)); if (selBox) selBox.update(); }
+    function frameOf(m) { const box = (f) => { const [x, z, w, dd] = LOCAL[f], p = view.floors[f].position, ox = x + p.x + view.root.position.x, oz = z + p.z + view.root.position.z; return [ox - w / 2, oz - dd / 2, ox + w / 2, oz + dd / 2]; };
+      const bs = m === "both" ? [box(0), box(1)] : [box(+m)]; const x0 = Math.min(...bs.map((b) => b[0])), z0 = Math.min(...bs.map((b) => b[1])), x1 = Math.max(...bs.map((b) => b[2])), z1 = Math.max(...bs.map((b) => b[3]));
+      return [(x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0]; }
+    function fit() { const [cx, cz, w, dd] = frameOf(floorMode), t = Math.tan((cam.fov * Math.PI) / 360), asp = cam.aspect || 1;
+      orb.tx = cx; orb.tz = cz; orb.dist = Math.max(dd / 2 / t, w / 2 / (t * asp)) * 1.08; orb.yaw = 0; orb.pitch = 1.52; } // nearly straight down, so rings sit over their devices
+    function setFloor(v) { floorMode = v; el.querySelectorAll("[data-fl]").forEach((o) => o.setAttribute("aria-pressed", o.dataset.fl === v));
+      view.floors[0].visible = v !== "1"; view.floors[1].visible = v !== "0"; openRing(null); closeSpread(); fit(); }
+    el.querySelectorAll("[data-fl]").forEach((b) => (b.onclick = () => setFloor(b.dataset.fl)));
+
+    el.querySelector("#hvReset").onclick = () => { if (!confirm("Put every device and piece of furniture back where it started?")) return; try { localStorage.removeItem(POS_KEY); } catch (er) {} if (dbRef) dbRef.doc("layout/house").delete().catch(() => {}); setTimeout(() => location.reload(), 300); };
+    el.addEventListener("keydown", (e) => { if (e.key === "Escape") { openRing(null); closeSpread(); } });
+    const resize = () => { const box2 = el.querySelector("#hvStage").getBoundingClientRect(); r2.setSize(box2.width, box2.height, false); if (composer) composer.setSize(box2.width, box2.height); cam.aspect = box2.width / Math.max(1, box2.height); cam.updateProjectionMatrix();
+      const st = cam.aspect < 1.15; if (st !== stacked) { arrange(st); openRing(null); closeSpread(); }
+      compact = box2.width < 620 || (TOUCH && box2.height < 460); LOCAL[0] = compact ? INSIDE : WITH_OUT; if (view.out) view.out.visible = !compact; /* phones: just the inside, so the rooms are bigger and easier to tap */ fit(); }; /* side by side where it's wide; upstairs above downstairs on phones and tall tablets */
+    addEventListener("resize", () => { if (!el.hidden) resize(); });
+    new ResizeObserver(() => { if (!el.hidden) resize(); }).observe(el.querySelector("#hvStage")); /* refit once the page has laid out, and whenever the space changes */
+    let t0 = performance.now();
+    const loop = () => { if (!V.running) return; requestAnimationFrame(loop); const now = performance.now(), dt = (now - t0) / 1000; t0 = now;
+      place2(); if (selBox) selBox.update();
+      // a little life: Dee's light breathes, the dishwasher light pulses, air cons send a shimmer
+      DEV.forEach((d) => { if (d.led && d.kind === "dishwasher" && d.on) d.led.scale.setScalar(1 + 0.4 * Math.sin(now / 300)); if (d.vent) d.vent.position.y = (-0.1 + (d.on ? 0.01 * Math.sin(now / 150) : 0)); });
+      if (composer) { try { composer.render(); } catch (e) { composer = null; r2.render(sc, cam); } } else r2.render(sc, cam);
+      const r = cv.getBoundingClientRect(), px = (r.height / (2 * Math.tan((cam.fov * Math.PI) / 360) * orb.dist)) * 0.95; // pixels per metre at the floor
+      rings.forEach((R2) => { const f = R2.d.outside ? 0 : ROOMS.find((Q) => Q.id === R2.d.room)?.f ?? 0, vis = view.floors[f].visible; const v = R2.wp.clone().project(cam); R2.div.style.display = vis ? "" : "none";
+        if (vis) { R2.x = ((v.x + 1) / 2) * r.width; R2.y = ((1 - v.y) / 2) * r.height; const ez = REDUCED ? 1 : 0.3; R2.ox = (R2.ox || 0) + ((R2.tox || 0) - (R2.ox || 0)) * ez; R2.oy = (R2.oy || 0) + ((R2.toy || 0) - (R2.oy || 0)) * ez;
+          R2.div.style.transform = `translate(${R2.x + R2.ox}px,${R2.y + R2.oy}px)`;
+          if (R2 === openR) { const cx = R2.x + R2.ox, cy = R2.y + R2.oy, kx = (lo, hi, v) => (lo > hi ? (lo + hi) / 2 : Math.min(hi, Math.max(lo, v)));
+            R2.mx = kx(122, r.width - 122, cx) - cx; R2.my = kx(162, r.height - 122, cy) - cy; R2.div.style.setProperty("--mx", R2.mx + "px"); R2.div.style.setProperty("--my", R2.my + "px"); } /* keep the whole menu on screen */ R2.div.style.setProperty("--lx", -R2.ox + "px"); R2.div.style.setProperty("--ly", -R2.oy + "px"); } else if (openR === R2) openRing(null); });
+      labels.forEach((L) => { const fp = view.floors[L.f ? 1 : 0].position; L.p.set(L.lx + fp.x + view.root.position.x, 0.1, L.lz + fp.z + view.root.position.z); const v = L.p.clone().project(cam), vis = (L.f ? view.floors[1] : view.floors[0]).visible && v.z < 1; L.div.style.display = vis ? "" : "none"; if (vis) L.div.style.transform = `translate(-50%,-50%) translate(${((v.x + 1) / 2) * r.width}px,${((1 - v.y) / 2) * r.height}px)`; });
+    };
+    view.root.updateMatrixWorld(true);
+    DEV.forEach((d) => { const gm = devs.find((g2) => g2.userData.dev === d); if (!gm) return;
+      if (!CONTROL.has(d.kind)) return; if (d.removed) return;
+      const pts3 = d.kind === "down" ? [d.bulb, ...d.extra] : [gm]; pts3.forEach((o, k) => { const wp = new THREE.Vector3(); o.getWorldPosition(wp); ringFor(d, wp, o, k); }); });
+    // ---- undo and redo for moves, resizes, turns and removals: Ctrl+Z (⌘Z on a Mac); Ctrl+Shift+Z or Ctrl+Y redoes; or the Undo button that appears ----
+    const toastEl = el.querySelector(".hvToast"); let toastT = 0;
+    function toast(text, label, fn) { toastEl.querySelector("span").textContent = text; const b = toastEl.querySelector("button"); b.textContent = label; b.onclick = fn;
+      b.setAttribute("aria-keyshortcuts", label === "Undo" ? "Control+Z Meta+Z" : "Control+Shift+Z Meta+Shift+Z"); b.title = label === "Undo" ? "Undo (Ctrl+Z)" : "Redo (Ctrl+Shift+Z)"; toastEl.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (toastEl.hidden = true), 8000); }
+    function remember(label) { UNDO.push({ snap: JSON.stringify(layoutNow()), label }); if (UNDO.length > 60) UNDO.shift(); REDO.length = 0; setTimeout(() => toast(label, "Undo", undo), 0); }
+    function restore(snap) { const gone = new Set(DEV.filter((d) => d.removed).map((d) => d.id)); applyLayout(JSON.parse(snap)); savePos();
+      if (DEV.some((d) => !!d.removed !== gone.has(d.id))) { window.HOUSE_REBUILD(); return; } // a device came back or went: redraw the view
+      view.pieces.forEach(placePiece);
+      devs.forEach((g2) => { const d = g2.userData.dev; if (d.kind !== "down") { g2.position.x = d.at[0]; g2.position.z = d.at[1]; } g2.rotation.y = Math.atan2(...(d.face || [0, 1])) + ((d.rot || 0) * Math.PI) / 180; g2.scale.set(d.sx || 1, 1, d.sz || 1); });
+      view.root.updateMatrixWorld(true); rings.forEach((R2) => R2.obj.getWorldPosition(R2.wp)); if (selBox) selBox.update(); refresh();
+      if (furnish) furnPanel(); else if (shownD) show(shownD, true); else overview(); }
+    function undo() { if (moveR || pdrag) return; const u = UNDO.pop(); if (!u) { toast("Nothing to undo", "OK", () => (toastEl.hidden = true)); return; }
+      REDO.push({ snap: JSON.stringify(layoutNow()), label: u.label }); restore(u.snap); toast("Undone: " + u.label, "Redo", redo); }
+    function redo() { const r = REDO.pop(); if (!r) return; UNDO.push({ snap: JSON.stringify(layoutNow()), label: r.label }); restore(r.snap); toast(r.label, "Undo", undo); }
+    if (window.HV_KEYS) removeEventListener("keydown", window.HV_KEYS);
+    window.HV_KEYS = (e) => { const t = e.target || {}; if (!(e.ctrlKey || e.metaKey) || e.altKey || /INPUT|SELECT|TEXTAREA/.test(t.tagName || "") || t.isContentEditable) return; const k = e.key.toLowerCase();
+      if (k === "z" && !e.shiftKey) { e.preventDefault(); undo(); } else if ((k === "z" && e.shiftKey) || k === "y") { e.preventDefault(); redo(); } };
+    addEventListener("keydown", window.HV_KEYS);
+    // the note under the list says where the states come from
+    function liveNote() { const n = el.querySelector("#hvLive"); if (!n) return; const t = (ms) => new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+      n.textContent = (LIVE.flash || { sample: "Sample states: open this map from its Floor map dashboard in Home Assistant.", connecting: "Connecting to Home Assistant…", live: `Live from Home Assistant, ${t(LIVE.at)}.`, stale: `Can't reach Home Assistant just now; states from ${t(LIVE.at)}.`, off: LIVE.msg }[LIVE.status] || "") + " ";
+      if (LIVE.status === "off" && LIVE.approve) { const b = document.createElement("button"); b.type = "button"; b.className = "linkish"; b.textContent = "Allow Home Assistant"; b.onclick = haApprove; n.appendChild(b); } }
+    // new states (or a change that didn't go through): redraw the plan, the open ring and the list
+    liveHook = () => { refresh(); tintGlass(worldGlass, window.LIGHT_NOW ? window.LIGHT_NOW.night : 0); liveNote(); if (furnish || moveR) return; if (openR) fillRing(openR);
+      if (shownD) { const a = document.activeElement; if (panelBusy || stepBusy || (a && a.tagName === "SELECT" && el.contains(a))) { const n = el.querySelector(".hvNow"); if (n) n.textContent = STATE(shownD); } else show(shownD); } else overview(); };
+    refresh(); el.querySelector(".hvHint").textContent = HINT; overview(); liveNote();
+    return { el, resize, loop, running: false };
+  }
+  return { DEV, open: openView };
+})();
+document.getElementById("boot").remove();
+HOUSE.open();
+}
+</script></body></html>
