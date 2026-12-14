@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.2.3
+- Desktop: rings open, or a crowd spreads, after the mouse rests still for 0.1 s.
+
 ## 1.2.2
 - Phones: a tap now does one thing. The click a phone sends after a tap no longer opens a ring's menu and its details as well.
 - Desktop: a ring opens, or a crowd spreads, once the mouse rests on it for a moment, not as it passes over.

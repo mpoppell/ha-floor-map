@@ -1,5 +1,5 @@
 name: Floor Map
-version: "1.2.2"
+version: "1.2.3"
 slug: floor_map
 description: A 3D night-time floor map of the house with a ring over every device. Tap a ring to control it.
 url: https://github.com/mpoppell/ha-floor-map
