@@ -8,6 +8,7 @@ A 3D night-time floor map of Unit 1, seen from above, with a ring over every dev
 - **Crowded spots:** on a phone, the first tap spreads nearby rings out so you can see them; the next tap picks one.
 - **Tap a room** (or its name) to list only that room's devices.
 - **Both / Downstairs / Upstairs** choose which floor to show. On a phone, upstairs sits above downstairs and the outside is left off. One finger moves the map, two pinch to zoom, and the round button fits it back to the screen.
+- **Settings** (the gear at the bottom left): lighting follows the sun by default, from Home Assistant's `sun.sun`, or choose always day or always night. **Edit devices** opens this app's Configuration tab.
 - **Edit furniture** moves, turns and resizes furniture; devices on furniture move with it. Ctrl+Z undoes.
 
 The map uses the Home Assistant sign-in of whoever opens it, so it can do only what that person can do. Moves you make on the map are saved to your Home Assistant user.

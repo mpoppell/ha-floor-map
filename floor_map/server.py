@@ -4,9 +4,11 @@ The page itself talks to Home Assistant through the signed-in sidebar it opens i
 so this server only hands out files. It answers Home Assistant's ingress gateway only."""
 import functools
 import json
+import socket
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 OPTIONS = "/data/options.json"  # where Home Assistant keeps this app's settings
+APP_SLUG = socket.gethostname().replace("-", "_")  # this app's slug, so the map can link to its Configuration tab
 ALLOWED = {"172.30.32.2", "127.0.0.1"}  # Home Assistant's ingress gateway, and local checks
 
 
@@ -30,7 +32,7 @@ class Handler(SimpleHTTPRequestHandler):
                 devices = json.load(f).get("devices") or []
         except (OSError, ValueError):
             devices = []
-        body = json.dumps({"devices": [{k: v for k, v in d.items() if v not in (None, "")} for d in devices if isinstance(d, dict)]}).encode()
+        body = json.dumps({"app": APP_SLUG, "devices": [{k: v for k, v in d.items() if v not in (None, "")} for d in devices if isinstance(d, dict)]}).encode()
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
