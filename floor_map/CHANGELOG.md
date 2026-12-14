@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.2.4
+- Desktop: a crowd of rings spreads as soon as the mouse arrives; a device's ring opens once the mouse rests on it for 0.1 s, and resting on a neighbour in the crowd switches to it.
+
 ## 1.2.3
 - Desktop: rings open, or a crowd spreads, after the mouse rests still for 0.1 s.
 
