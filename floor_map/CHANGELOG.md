@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.2.5
+- Phones: tapping a ring now works. Rings answer the tap's click, as room names do, instead of press-and-lift events that some phones don't deliver to them.
+
 ## 1.2.4
 - Desktop: a crowd of rings spreads as soon as the mouse arrives; a device's ring opens once the mouse rests on it for 0.1 s, and resting on a neighbour in the crowd switches to it.
 
