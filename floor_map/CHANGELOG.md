@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.1
+- Rings close together spread out from further away (and neighbours of neighbours join in), so a group of three or more opens together.
+- Fixed stray text such as "[object HTMLHeadingElement]" in some device panels.
+
 ## 1.2.0
 - Settings button at the bottom left of the map: choose lighting (follow the sun, day or night) and jump to Edit devices.
 - The lighting follows the real sun from Home Assistant's sun.sun: daylight from the sun's side by day, warm low light at dusk, moonlight and lamps at night.
