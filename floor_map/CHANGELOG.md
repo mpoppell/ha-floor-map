@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.2
+- Phones: a tap now does one thing. The click a phone sends after a tap no longer opens a ring's menu and its details as well.
+- Desktop: a ring opens, or a crowd spreads, once the mouse rests on it for a moment, not as it passes over.
+
 ## 1.2.1
 - Rings close together spread out from further away (and neighbours of neighbours join in), so a group of three or more opens together.
 - Fixed stray text such as "[object HTMLHeadingElement]" in some device panels.
