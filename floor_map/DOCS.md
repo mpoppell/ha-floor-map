@@ -54,7 +54,7 @@ devices:
 
 Home Assistant shows apps only to admins. For anyone else, such as a kiosk or wall tablet login, the app copies the map's code (the same files as in this repository, nothing private) to `/config/www/floor_map`, and keeps `sensor.floor_map_devices` up to date with your device list. To show the map on a dashboard:
 
-1. Add the resource `/local/floor_map/floor-map-card.js?v=<this app's version>` (Settings → Dashboards → ⋮ → Resources, type *JavaScript module*).
+1. Add the resource `/local/floor_map/floor-map-card.js?v=1.3.2` (Settings → Dashboards → ⋮ → Resources, type *JavaScript module*).
 2. Add a view of type **Panel** with the card `type: custom:unit1-floor-map-card`.
 
 The map then uses the sign-in of whoever is looking at it, and their own saved layout.

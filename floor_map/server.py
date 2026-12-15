@@ -58,7 +58,7 @@ def push_devices_forever():
     while True:
         devices = load_devices()
         body = json.dumps({"state": str(len(devices)), "attributes": {
-            "friendly_name": "Floor map devices", "icon": "mdi:floor-plan", "devices": devices}}).encode()
+            "friendly_name": "Floor map devices", "icon": "mdi:floor-plan", "version": VERSION, "devices": devices}}).encode()
         req = urllib.request.Request("http://supervisor/core/api/states/sensor.floor_map_devices", data=body, method="POST",
                                      headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
         try:

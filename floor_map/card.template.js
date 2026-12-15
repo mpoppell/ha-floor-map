@@ -11,7 +11,8 @@ class Unit1FloorMapCard extends HTMLElement {
         iframe{display:block;width:100%;height:100%;border:0;background:#16181d}</style>`;
       const f = document.createElement("iframe");
       f.title = "Unit 1 floor map"; f.allow = "fullscreen";
-      f.src = (this._config.url || "/local/floor_map/index.html") + "?v=" + FM_VERSION;
+      const st = hass.states["sensor.floor_map_devices"], v = (st && st.attributes.version) || FM_VERSION; /* the app's current version, so browsers fetch a new map after each update */
+      f.src = (this._config.url || "/local/floor_map/index.html") + "?v=" + encodeURIComponent(v);
       root.appendChild(f); this._frame = f; }
     this._frame.hass = hass; /* the map reads this; it's the same signed-in connection the dashboard uses */
     this._frame.dispatchEvent(new Event("hass")); }

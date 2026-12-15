@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.3.2
+- The Floor map card loads the app's current version of the map, so dashboards pick up updates without clearing the browser's cache.
+
 ## 1.3.1
 - Rooms are shaded as if under a ceiling: daylight comes in through windows and doors, and indoor light is less even.
 
