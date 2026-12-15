@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.3.1
+- Rooms are shaded as if under a ceiling: daylight comes in through windows and doors, and indoor light is less even.
+
 ## 1.3.0
 - Phones: tapping a crowd of rings opens a short list of those devices to pick from, instead of spreading them over the map. Other rings dim while you pick, and while a ring is open.
 - For people who aren't admins (a kiosk or wall tablet login): the app copies the map's code into /config/www/floor_map and keeps sensor.floor_map_devices up to date with your device list, so a dashboard can show the map with the Floor map card (`type: custom:unit1-floor-map-card`).
