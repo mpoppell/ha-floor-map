@@ -39,5 +39,7 @@
         if (!v && path === "layout/house") v = SEED; return { exists: !!v, data: () => v }; },
       async set(v) { const h = findHass(); if (h) await h.callWS({ type: "frontend/set_user_data", key, value: v }); },
       async delete() { const h = findHass(); if (h) await h.callWS({ type: "frontend/set_user_data", key, value: null }); } }; } };
-  window.claude = { use: async (cap) => (cap === "mcp" ? mcp : cap === "db" ? db : null) };
+  /* on a dashboard outside the app, the device list comes from the entity the Floor Map app keeps up to date */
+  const devices = async () => { const h = await waitHass(); const st = h && h.states["sensor.floor_map_devices"]; return st && Array.isArray(st.attributes.devices) ? st.attributes.devices : null; };
+  window.claude = { use: async (cap) => (cap === "mcp" ? mcp : cap === "db" ? db : null), devices };
 })();

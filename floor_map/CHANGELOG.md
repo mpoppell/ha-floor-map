@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.0
+- Phones: tapping a crowd of rings opens a short list of those devices to pick from, instead of spreading them over the map. Other rings dim while you pick, and while a ring is open.
+- For people who aren't admins (a kiosk or wall tablet login): the app copies the map's code into /config/www/floor_map and keeps sensor.floor_map_devices up to date with your device list, so a dashboard can show the map with the Floor map card (`type: custom:unit1-floor-map-card`).
+
 ## 1.2.5
 - Phones: tapping a ring now works. Rings answer the tap's click, as room names do, instead of press-and-lift events that some phones don't deliver to them.
 

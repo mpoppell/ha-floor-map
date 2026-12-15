@@ -49,3 +49,12 @@ devices:
 | `power_either` | | `true` if the device counts as on when either it or `power` says so |
 | `related` | | Other entities that go with it, as `key=entity`, comma-separated. Used keys: `batt` (vacuum battery); `op`, `prog`, `fin`, `door`, `salt`, `rinse`, `stop`, `start` (dishwasher); `fan`, `aq`, `reset` (Dyson); `dome`, `laser`, `preset` (galaxy projector; `preset` is the start of its colour-script names) |
 | `actions` | | Extra buttons on the ring, separated by `;`. Each is `Label=entity`, or `Group/Label=entity` to gather several under one button, with an optional longer description after a `\|`. Scripts and scenes run, buttons press, automations trigger, anything else toggles |
+
+## On a dashboard, for people who aren't admins
+
+Home Assistant shows apps only to admins. For anyone else, such as a kiosk or wall tablet login, the app copies the map's code (the same files as in this repository, nothing private) to `/config/www/floor_map`, and keeps `sensor.floor_map_devices` up to date with your device list. To show the map on a dashboard:
+
+1. Add the resource `/local/floor_map/floor-map-card.js?v=<this app's version>` (Settings → Dashboards → ⋮ → Resources, type *JavaScript module*).
+2. Add a view of type **Panel** with the card `type: custom:unit1-floor-map-card`.
+
+The map then uses the sign-in of whoever is looking at it, and their own saved layout.

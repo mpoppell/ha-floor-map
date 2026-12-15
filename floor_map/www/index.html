@@ -149,6 +149,16 @@ h1,h2,h3{margin:0;line-height:1.1}h1{font-size:20px;font-weight:800}h1 span{font
 /* the undo bar: appears after a move, resize, turn or removal */
 .hvToast{position:absolute;left:12px;bottom:12px;z-index:8;display:flex;align-items:center;gap:12px;max-width:calc(100% - 24px);padding:6px 6px 6px 14px;border-radius:14px;background:rgba(22,24,29,.95);border:1px solid rgba(233,231,239,.25);font-size:14px;font-weight:600;color:#f1eff6}
 .hvToast[hidden]{display:none}
+/* phones: the list of devices in a crowd, and the other rings dimmed while picking or while a ring is open */
+.hvPick{position:absolute;z-index:10;width:min(300px,calc(100% - 24px));max-height:min(62%,380px);overflow:auto;padding:6px;border-radius:14px;background:rgba(22,24,29,.97);border:1px solid rgba(233,231,239,.22);box-shadow:0 12px 32px rgba(0,0,0,.5)}
+.hvPick[hidden]{display:none}.hvPick h3{font-size:13px;font-weight:600;color:rgba(233,231,239,.7);margin:6px 10px 4px}
+.hvPick button{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:6px 10px;border:0;border-radius:10px;background:none;color:#f1eff6;text-align:left;font:inherit;cursor:pointer;touch-action:manipulation}
+.hvPick button:hover,.hvPick button:focus-visible{background:#2a2d35;outline:none}
+.hvPick .pi{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;border:1.5px solid rgba(233,231,239,.35);font-size:18px}
+.hvPick .pi.on{background:#0f8f86;border-color:transparent}
+.hvPick .pn{display:block;font-size:15px;font-weight:600;line-height:1.25}.hvPick .ps{display:block;font-size:13px;color:rgba(233,231,239,.68)}
+#hvStage.hvPicking .hvRing:not(.pk),#hvStage.hvHasOpen .hvRing:not(.open){opacity:.3}
+#hvStage.hvPicking .hvRing.pk .hvTag,#hvStage.hvPicking .hvLabel{opacity:0}
 /* settings: a round button at the bottom left of the map, opening a small panel above it */
 .hvToast{left:68px;max-width:calc(100% - 80px)}
 .hvCfg{position:absolute;left:12px;bottom:12px;z-index:9;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;border:1.5px solid rgba(233,231,239,.35);background:rgba(22,24,29,.85);color:#f1eff6;font-size:21px;cursor:pointer}
@@ -177,7 +187,7 @@ button,a,.hvLabel{touch-action:manipulation;-webkit-tap-highlight-color:transpar
 @media (max-width:380px){#housev header h1{font-size:17px}.hvTool{padding:0 10px}}.hvToast span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style></head><body>
 <p id="boot">Laying out the rooms…</p>
-<script src="bridge.js?v=8"></script>
+<script src="bridge.js?v=9"></script>
 <script type="importmap">{"imports":{"three":"./three/three.module.js","three/addons/":"./three/addons/"}}</script>
 <script type="module">
 import * as THREE from "three"; /* three.js r187: physically based lights, AgX tone mapping, fabric sheen */
@@ -187,7 +197,8 @@ import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { GTAOPass } from "three/addons/postprocessing/GTAOPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 /* your devices: devices.json beside this page (in Home Assistant, the Floor Map app's settings) */
-const CFG = await (async () => { try { const r = await fetch("devices.json", { cache: "no-cache" }); if (!r.ok) return []; const j = await r.json(); if (j && j.app) window.FM_APP = j.app; return Array.isArray(j) ? j : Array.isArray(j && j.devices) ? j.devices : []; } catch (e) { return []; } })();
+const CFG = await (async () => { try { const r = await fetch("devices.json", { cache: "no-cache" }); if (!r.ok) return []; const j = await r.json(); if (j && j.app) window.FM_APP = j.app; return Array.isArray(j) ? j : Array.isArray(j && j.devices) ? j.devices : []; } catch (e) { return []; } })()
+  .then(async (list) => { if (list.length || !(window.claude && window.claude.devices)) return list; try { return (await window.claude.devices()) || []; } catch (e) { return []; } });
 {
 /* ---- small helpers the plan builder uses ---- */
 const col = (h) => new THREE.Color(h);
@@ -646,7 +657,7 @@ const HOUSE = (() => {
     el.innerHTML = `<header><h1 id="hvTitle">Unit 1 <span>floor map</span></h1><div class="hvSeg" role="group" aria-label="Show floor">
         <button type="button" data-fl="both" aria-pressed="true">Both</button><button type="button" data-fl="0" aria-pressed="false">Downstairs</button><button type="button" data-fl="1" aria-pressed="false">Upstairs</button></div>
         <button type="button" id="hvFurnish" class="hvTool" aria-pressed="false">Edit furniture</button></header>
-      <div id="hvBody"><div id="hvStage"><button type="button" id="hvCfg" class="hvCfg" aria-label="Settings" title="Settings" aria-expanded="false" aria-controls="hvCfgPop"><i class="ti ti-settings" aria-hidden="true"></i></button>
+      <div id="hvBody"><div id="hvStage"><div id="hvPick" class="hvPick" role="dialog" aria-label="Devices here" hidden></div><button type="button" id="hvCfg" class="hvCfg" aria-label="Settings" title="Settings" aria-expanded="false" aria-controls="hvCfgPop"><i class="ti ti-settings" aria-hidden="true"></i></button>
         <div id="hvCfgPop" class="hvCfgPop" role="dialog" aria-label="Settings" hidden><h3>Settings</h3>
           <div><span class="hvL" id="hvSkyL">Lighting</span><div class="hvSeg2" role="group" aria-labelledby="hvSkyL"><button type="button" data-sky="auto" aria-pressed="true">Follow the sun</button><button type="button" data-sky="day" aria-pressed="false">Day</button><button type="button" data-sky="night" aria-pressed="false">Night</button></div></div>
           <p class="hvCfgNow" aria-live="polite"></p>
@@ -751,7 +762,7 @@ const HOUSE = (() => {
       div.querySelector(".hvRingIn").addEventListener("click", (e) => { e.stopPropagation(); if (!moveR && performance.now() > ghostUntil) show(d); }); // the middle of an open ring opens the device's details
       div.addEventListener("focus", () => { if (!moveR && div.matches(":focus-visible")) openRing(R2); }); /* from the keyboard only */ div.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target === div) show(d); if (e.key === "Escape") { if (R2.sub) { R2.sub = null; fillRing(R2); } else openRing(null); } });
       const pick = () => { if (spread && spread.set.includes(R2)) { openRing(R2); return; }
-        const set = clusterOf(R2); if (set.length > 1) { openRing(null); closeSpread(); spreadOut(set); try { navigator.vibrate && navigator.vibrate(8); } catch (er) {} } else openRing(R2); };
+        const set = clusterOf(R2); if (set.length > 1 && lastPT !== "mouse") { chooser(set, R2.x, R2.y); return; } if (set.length > 1) { openRing(null); closeSpread(); spreadOut(set); try { navigator.vibrate && navigator.vibrate(8); } catch (er) {} } else openRing(R2); };
       /* a mouse acts on press. A finger acts on the tap's click, the same event room names use: it comes once the finger has lifted,
          so the rings it was covering are in view when they spread, and it arrives on phones whose press-and-lift events don't reach the rings */
       div.addEventListener("pointerdown", (e) => { if (moveR) return; e.stopPropagation(); if (e.pointerType === "mouse") pick(); });
@@ -807,7 +818,7 @@ const HOUSE = (() => {
     // Edit, Delete: take it off the plan (Reset layout brings everything back)
     function removeDev(R2) { const d = R2.d; remember("Removed " + shortName(d)); d.removed = true; savePos(); openRing(null); rings.filter((r) => r.d === d).forEach((r) => r.div.remove()); rings.splice(0, rings.length, ...rings.filter((r) => r.d !== d));
       refresh(); overview(); }
-    function openRing(R2) { if (openR === R2) return; if (openR) { openR.div.classList.remove("open"); openR.sub = null; openR.mx = openR.my = 0; openR.div.style.setProperty("--mx", "0px"); openR.div.style.setProperty("--my", "0px"); } openR = R2; if (R2) { fillRing(R2); R2.div.classList.add("open"); } }
+    function openRing(R2) { if (openR === R2) return; { const sg = el.querySelector("#hvStage"); if (sg) sg.classList.toggle("hvHasOpen", !!R2 && TOUCH); } if (openR) { openR.div.classList.remove("open"); openR.sub = null; openR.mx = openR.my = 0; openR.div.style.setProperty("--mx", "0px"); openR.div.style.setProperty("--my", "0px"); } openR = R2; if (R2) { fillRing(R2); R2.div.classList.add("open"); } }
     // what each device looks like on its ring
     const ICONS = { light: "ti-bulb", grow: "ti-plant-2", ac: "ti-air-conditioning", dyson: "ti-wind", speaker: "ti-device-speaker", screen: "ti-device-tablet", tv: "ti-device-tv", plug: "ti-plug", router: "ti-router",
       vacuum: "ti-robot", dishwasher: "ti-tools-kitchen-2", dryer: "ti-wash-machine", projector: "ti-stars", battery: "ti-battery-charging", camera: "ti-camera", garagedoor: "ti-garage" };
@@ -990,6 +1001,20 @@ const HOUSE = (() => {
     /* Rings close together fan out: point at (or tap) a crowded spot and its rings spread round it, each with its name,
        so you can pick one. Pointing at a spread ring opens its menu; moving away closes the group again. */
     let spread = null, ghostUntil = 0, dwellT = 0, dwellAt = null;
+    const pickEl = el.querySelector("#hvPick");
+    function closePick() { if (pickEl.hidden) return; pickEl.hidden = true; stageEl.classList.remove("hvPicking"); rings.forEach((Q) => Q.div.classList.remove("pk")); }
+    function chooser(set, x, y) { openRing(null); closeSpread(); closePick();
+      const rows = set.map((Q) => { const lab = Q.div.getAttribute("aria-label") || Q.d.name, k = lab.indexOf(","), ico = Q.div.querySelector(".hvIco"), pi = h("span", { class: "pi" + (Q.div.classList.contains("on") ? " on" : ""), "aria-hidden": "true" });
+        if (ico) pi.innerHTML = ico.innerHTML; Q.div.classList.add("pk");
+        const b = h("button", { type: "button" }, pi, h("span", {}, h("span", { class: "pn" }, Q.d.name), k > 0 ? h("span", { class: "ps" }, lab.slice(k + 1).trim()) : null));
+        b.onclick = (e) => { e.stopPropagation(); closePick(); ghostUntil = performance.now() + 400; openRing(Q); }; return b; });
+      pickEl.replaceChildren(h("h3", {}, `${set.length} devices here`), ...rows); pickEl.hidden = false; stageEl.classList.add("hvPicking");
+      const sr = stageEl.getBoundingClientRect(), pw = pickEl.offsetWidth || 280, ph = pickEl.offsetHeight || 60 + 52 * set.length;
+      let px = x - pw / 2, py = y + 30; if (py + ph > sr.height - 8) py = y - 30 - ph; /* below the crowd, or above it if there's no room */
+      pickEl.style.left = Math.max(8, Math.min(sr.width - pw - 8, px)) + "px"; pickEl.style.top = Math.max(8, Math.min(sr.height - ph - 8, py)) + "px"; }
+    ["pointerdown", "pointerup", "click", "wheel"].forEach((t) => pickEl.addEventListener(t, (e) => e.stopPropagation()));
+    stageEl.addEventListener("pointerdown", (e) => { if (!pickEl.hidden && !pickEl.contains(e.target)) closePick(); }, true);
+    el.addEventListener("keydown", (e) => { if (e.key === "Escape") closePick(); });
     let lastPT = ""; stageEl.addEventListener("pointerdown", (e) => { lastPT = e.pointerType; }, true); /* empty until a pointer is seen: counts as a finger */ // spread: { set, cx, cy, r }; ghostUntil: ignore the click a phone sends after a tap; dwellT: the hover pause
     const shown = (R2) => [R2.x + (R2.ox || 0), R2.y + (R2.oy || 0)];
     function clusterOf(R2) { const R = TOUCH ? 60 : 56, vis = rings.filter((Q) => Q.div.style.display !== "none"), set = [R2], d2 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -1084,7 +1109,7 @@ const HOUSE = (() => {
     cv.addEventListener("pointerup", (e) => { pts2.delete(e.pointerId); if (drag && drag.moved < 6) { const hadMenu = e.pointerType === "touch" && (!!openR || !!spread); openRing(null); closeSpread(); // a tap that only closes a menu doesn't filter
         if (e.pointerType !== "mouse" && !furnish && !hadMenu) { const r0 = cv.getBoundingClientRect(), tx = e.clientX - r0.left, ty = e.clientY - r0.top, dist = (Q) => Math.hypot(Q.x - tx, Q.y - ty);
           const near = rings.filter((Q) => Q.div.style.display !== "none" && dist(Q) < 40).sort((p, q) => dist(p) - dist(q));
-          if (near.length) { ghostUntil = performance.now() + 600; const set = clusterOf(near[0]); if (set.length > 1) spreadOut(set); else openRing(near[0]); drag = null; return; } } /* a finger near several rings fans them out to pick from; near just one opens it */
+          if (near.length) { ghostUntil = performance.now() + 600; const set = clusterOf(near[0]); if (set.length > 1) chooser(set, near[0].x, near[0].y); else openRing(near[0]); drag = null; return; } } /* a finger near several rings fans them out to pick from; near just one opens it */
         const r = cv.getBoundingClientRect(), ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), cam);
         const hit = ray.intersectObjects(view.root.children, true).find((h) => { let o = h.object; while (o && !o.userData.dev) o = o.parent; return o && o.visible !== false && visibleChain(o); });
         if (hit) { let o = hit.object; while (!o.userData.dev) o = o.parent; show(o.userData.dev); } else if (!furnish && !hadMenu) roomAt(e); }
