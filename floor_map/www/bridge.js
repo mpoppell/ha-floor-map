@@ -41,5 +41,7 @@
       async delete() { const h = findHass(); if (h) await h.callWS({ type: "frontend/set_user_data", key, value: null }); } }; } };
   /* on a dashboard outside the app, the device list comes from the entity the Floor Map app keeps up to date */
   const devices = async () => { const h = await waitHass(); const st = h && h.states["sensor.floor_map_devices"]; return st && Array.isArray(st.attributes.devices) ? st.attributes.devices : null; };
-  window.claude = { use: async (cap) => (cap === "mcp" ? mcp : cap === "db" ? db : null), devices };
+  /* the app's slug, for the Edit devices link, only for admins (only they can open apps) */
+  const appSlug = async () => { const h = await waitHass(); const st = h && h.states["sensor.floor_map_devices"]; return h && h.user && h.user.is_admin && st ? st.attributes.app || null : null; };
+  window.claude = { use: async (cap) => (cap === "mcp" ? mcp : cap === "db" ? db : null), devices, appSlug };
 })();

@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.3.3
+- On a dashboard, admins also get Settings → Edit devices, so the dashboard can be the only floor map in the sidebar.
+
 ## 1.3.2
 - The Floor map card loads the app's current version of the map, so dashboards pick up updates without clearing the browser's cache.
 
