@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.5
+
+- Rooms follow your measurements: the garage is 6.00 m deep with its door set back under the upstairs, the laundry is 1.76 m front to back (so the lounge is 4.10 m from the front wall), and the spare room has its built-in cupboard.
+
 ## 1.3.4
 
 - The map can sit inside Stimworld: picking a room there opens that place in Stimworld, and choosing a place in Stimworld highlights its room on the map.

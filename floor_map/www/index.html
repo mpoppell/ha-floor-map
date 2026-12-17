@@ -187,7 +187,7 @@ button,a,.hvLabel{touch-action:manipulation;-webkit-tap-highlight-color:transpar
 @media (max-width:380px){#housev header h1{font-size:17px}.hvTool{padding:0 10px}}.hvToast span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style></head><body>
 <p id="boot">Laying out the rooms…</p>
-<script src="bridge.js?v=1.3.4"></script>
+<script src="bridge.js?v=1.3.5"></script>
 <script type="importmap">{"imports":{"three":"./three/three.module.js","three/addons/":"./three/addons/"}}</script>
 <script type="module">
 import * as THREE from "three"; /* three.js r187: physically based lights, AgX tone mapping, fabric sheen */
@@ -305,11 +305,11 @@ const HOUSE = (() => {
   const E = 0.2, I = 0.12, FLOOR_H = 2.7;
   const ROOMS = [
     // ground floor
-    { id: "garage", name: "Garage", f: 0, r: [[0.13, 0.13, 3.53, 6.9]], floor: "#a6a8a0" },
+    { id: "garage", name: "Garage", f: 0, r: [[0.13, 0.13, 3.53, 6.13]], floor: "#a6a8a0" }, /* 6.00 m to the back wall; the door sits back under the upstairs */
     { id: "wc", name: "WC", f: 0, r: [[3.68, 0.13, 5.43, 0.98]], floor: "#4a5052" },
-    { id: "laundry", name: "Laundry", f: 0, r: [[3.68, 1.08, 5.43, 3.15]], floor: "#4a5052", area: "Laundry" },
+    { id: "laundry", name: "Laundry", f: 0, r: [[3.68, 1.08, 5.43, 2.84]], floor: "#4a5052", area: "Laundry" }, /* 1.65 x 1.76 measured */
     { id: "kitchen", name: "Kitchen", f: 0, r: [[5.53, 0.13, 8.1, 3.2]], floor: "#94583a", area: "Kitchen" },
-    { id: "lounge", name: "Lounge and meals", f: 0, r: [[3.68, 3.2, 8.1, 6.7], [4.9, 6.7, 8.1, 7.0]], floor: "#94583a", area: "Lounge" },
+    { id: "lounge", name: "Lounge and meals", f: 0, r: [[3.68, 2.94, 5.43, 3.2], [3.68, 3.2, 8.1, 6.7], [4.9, 6.7, 8.1, 7.0]], floor: "#94583a", area: "Lounge" },
     // first floor
     { id: "bath", name: "Bathroom", f: 1, r: [[0.13, 0.13, 2.5, 2.5]], floor: "#dfe7e3" },
     { id: "hall", name: "Landing", f: 1, r: [[2.6, 0.13, 4.77, 1.55]], floor: "#cdbfa5" },
@@ -320,9 +320,9 @@ const HOUSE = (() => {
   const WALLS = [
     [ // ground
       [0, 0.07, 8.2, 0.07, 1, []], [8.2, 0.07, 8.2, 7.08, 1, [[2.2, 6.9, "glass"]]], [8.2, 7.08, 4.83, 7.08, 1, [[1.05, 2.31, "win"]]],
-      [4.83, 7.08, 4.83, 6.75, 1, []], [4.83, 6.75, 3.6, 6.75, 1, [[0.2, 0.98, "door"]]], [3.6, 6.98, 0.07, 6.98, 1, [[0.57, 3.37, "garage"]]],
-      [0.07, 6.98, 0.07, 0.07, 1, []], [3.6, 0.07, 3.6, 6.98, 0, [[1.25, 2.05, "door"]]], [5.48, 0.07, 5.48, 3.2, 0, [[0.2, 0.85, "door"], [1.4, 2.3, "door"]]],
-      [3.6, 1.03, 5.48, 1.03, 0, []], [3.6, 3.2, 5.48, 3.2, 0, [[0.05, 1.15, "stair"]]],
+      [4.83, 7.08, 4.83, 6.75, 1, []], [4.83, 6.75, 3.6, 6.75, 1, [[0.2, 0.98, "door"]]], [3.6, 6.2, 0.07, 6.2, 1, [[0.57, 3.37, "garage"]]],
+      [0.07, 6.2, 0.07, 0.07, 1, []], [3.6, 0.07, 3.6, 6.2, 0, [[1.25, 2.05, "door"]]], [3.6, 6.2, 3.6, 6.75, 1, []], [5.48, 0.07, 5.48, 3.2, 0, [[0.2, 0.85, "door"], [1.4, 2.3, "door"]]],
+      [3.6, 1.03, 5.48, 1.03, 0, []], [3.6, 2.89, 5.48, 2.89, 0, [[0.05, 1.15, "stair"]]],
     ],
     [ // first floor
       [0, 0.07, 8.2, 0.07, 1, []], [8.2, 0.07, 8.2, 5.2, 1, []], [8.2, 5.2, 4.82, 5.2, 1, [[0.51, 3.04, "win"]]], [4.82, 5.2, 4.82, 7.0, 1, []],
@@ -548,6 +548,7 @@ const HOUSE = (() => {
     piece(G1, "drawers", "Chest of drawers", (g) => { rr(g, 7.6, 0.9, 8.05, 1.75, 0, 1.1, 0.01, OAK); rr(g, 7.65, 1.0, 7.98, 1.4, 1.1, 0.015, 0.01, M2.darkSteel); cush(g, 7.82, 1.55, 1.1, 0.35, 0.25, 0.3, "#1b2238", 0.08); }); // the laptop and a jumper on top
     piece(G1, "robe", "Wardrobe", (g) => { const H = cut ? 1.05 : 2.4; rr(g, 5.98, 0.15, 8.05, 0.72, 0, H, 0.01, M2.white); rect(g, 7.0, 0.16, 7.015, 0.71, H, 0.003, "#cfcac0"); });
     // Cosy
+    piece(G1, "spare-robe", "Built-in cupboard", (g) => { const H = cut ? 1.05 : 2.4; rr(g, 1.9, 2.62, 3.4, 3.1, 0, H, 0.01, M2.white); rect(g, 2.64, 2.62, 2.66, 3.1, 0.05, H - 0.1, "#d9d6cf"); }); /* 1.42 x 0.46 inside */
     piece(G1, "desk", "Desk and monitor", (g) => { rr(g, 0.15, 4.4, 0.95, 6.3, 0.7, 0.03, 0.01, M2.blackTop); [[0.2, 4.45], [0.85, 4.45], [0.2, 6.2], [0.85, 6.2]].forEach(([x, z]) => cyl(g, x + 0.025, z + 0.025, 0, 0.025, 0.7, "#f4f1e8"));
       rr(g, 0.2, 4.6, 0.62, 6.1, 0.73, 0.1, 0.01, M2.blackTop); // the standing-desk riser
       const mon = new THREE.Mesh(new THREE.CylinderGeometry(1.4 * S, 1.4 * S, 0.36 * S, HQ ? 32 : 16, 1, true, -Math.PI / 2 - 0.42, 0.84), M2.screen); mon.position.set(1.72 * S, 1.08 * S, 5.35 * S); mon.castShadow = true; g.add(mon); rect(g, 0.32, 5.25, 0.42, 5.45, 0.83, 0.1, "#1d1e21"); // the curved ultrawide
@@ -625,7 +626,7 @@ const HOUSE = (() => {
     // big shrubs on the garage side, pots, a small tree by the fence; the bins against the grey slatted fence that closes off the courtyard
     const ground = (x0, z0, x1, z1, m, tile, h = 0.05) => rect(out, x0, z0, x1, z1, -0.05, h, "#fff", { mat: m, tile: tile * S });
     ground(-2.2, -1.0, -0.02, 11.0, ASPHALT, 2); rr(out, -0.62, 0.4, -0.1, 6.9, 0, 1.0, 0.22, CUSH("#3e6b33")); // the shared drive, and the clipped hedge along the house
-    ground(0.05, 7.0, 3.6, 10.4, AGG, 1.2); ground(3.6, 6.8, 4.75, 10.4, AGG, 1.2); ground(4.75, 7.1, 11.4, 10.4, MULCH, 1.2, 0.06);
+    ground(0.05, 6.2, 3.6, 10.4, AGG, 1.2); ground(3.6, 6.8, 4.75, 10.4, AGG, 1.2); ground(4.75, 7.1, 11.4, 10.4, MULCH, 1.2, 0.06);
     const SLEEP = matFor("#7b6a58", { wood: true }); [[4.75, 10.22, 11.4, 10.36], [6.0, 8.95, 9.9, 9.07], [9.82, 7.7, 9.94, 9.07], [4.75, 7.1, 4.87, 10.36]].forEach(([a, b, c, d]) => rr(out, a, b, c, d, 0, 0.12, 0.015, SLEEP));
     const shrub = (x, z, r, c = "#3f6b3a", y = 0) => { for (let k = 0; k < 4; k++) { const a = hash(x * 3, z + k) * 6.3, dd = k ? r * 0.38 : 0, m = mesh(new THREE.IcosahedronGeometry(r * (k ? 0.62 : 0.8) * S, 1), [c, "#4c7d3f", "#36602f"][k % 3], { jitter: 0.1 }); m.position.set((x + Math.cos(a) * dd) * S, (y + r * 0.7) * S, (z + Math.sin(a) * dd) * S); out.add(m); } };
     shrub(5.25, 7.75, 0.75); shrub(5.45, 8.95, 0.85); shrub(6.35, 7.6, 0.55, "#6f8f6a"); shrub(10.55, 8.4, 0.75, "#5f8a45", 0.9); cyl(out, 10.55, 8.4, 0, 0.06, 1.2, "#6b5a48"); shrub(10.85, 7.6, 0.5); // shrubs, the lavender-grey one, the small tree
