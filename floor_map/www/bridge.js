@@ -9,6 +9,7 @@
   function findHass() {
     try { const f = window.frameElement; if (f && f.hass) return f.hass; } catch (e) {}
     try { if (window.parent !== window) { const h = window.parent.document.querySelector("home-assistant"); if (h && h.hass) return h.hass; } } catch (e) {}
+    try { if (window.top !== window) { const h = window.top.document.querySelector("home-assistant"); if (h && h.hass) return h.hass; } } catch (e) {} /* inside Stimworld, inside Home Assistant */
     return null; }
   const waitHass = (ms = 10000) => new Promise((res) => { const t0 = Date.now(); const tick = () => { const h = findHass(); if (h || Date.now() - t0 > ms) res(h); else setTimeout(tick, 250); }; tick(); });
   const rec = (id, s) => ({ entity_id: id, state: s.state, attributes: s.attributes, last_changed: s.last_changed, last_updated: s.last_updated });

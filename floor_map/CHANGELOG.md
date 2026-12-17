@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.4
+
+- The map can sit inside Stimworld: picking a room there opens that place in Stimworld, and choosing a place in Stimworld highlights its room on the map.
+
 ## 1.3.3
 - On a dashboard, admins also get Settings → Edit devices, so the dashboard can be the only floor map in the sidebar.
 
