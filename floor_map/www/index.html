@@ -187,7 +187,7 @@ button,a,.hvLabel{touch-action:manipulation;-webkit-tap-highlight-color:transpar
 @media (max-width:380px){#housev header h1{font-size:17px}.hvTool{padding:0 10px}}.hvToast span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style></head><body>
 <p id="boot">Laying out the rooms…</p>
-<script src="bridge.js?v=1.3.5"></script>
+<script src="bridge.js?v=1.3.6"></script>
 <script type="importmap">{"imports":{"three":"./three/three.module.js","three/addons/":"./three/addons/"}}</script>
 <script type="module">
 import * as THREE from "three"; /* three.js r187: physically based lights, AgX tone mapping, fabric sheen */
@@ -316,7 +316,8 @@ const HOUSE = (() => {
     { id: "cosy", name: "Cosy", f: 1, r: [[0.13, 2.6, 3.55, 6.93], [2.6, 1.65, 3.55, 2.6]], floor: "#cdbfa5", area: "Cosy" },
     { id: "bedroom", name: "Bedroom", f: 1, r: [[4.87, 0.13, 8.1, 5.13]], floor: "#cdbfa5", area: "Bedroom" },
   ];
-  // walls: centrelines [x1, z1, x2, z2, exterior?, openings along the wall in metres from its start: [from, to, kind]]
+  // walls: centrelines [x1, z1, x2, z2, exterior?, openings along the wall in metres from its start: [from, to, kind, sill?, head?]]
+  // windows default to a 0.9 m sill and 2.1 m head; measured ones give their own
   const WALLS = [
     [ // ground
       [0, 0.07, 8.2, 0.07, 1, []], [8.2, 0.07, 8.2, 7.08, 1, [[2.2, 6.9, "glass"]]], [8.2, 7.08, 4.83, 7.08, 1, [[1.05, 2.31, "win"]]],
@@ -325,8 +326,8 @@ const HOUSE = (() => {
       [3.6, 1.03, 5.48, 1.03, 0, []], [3.6, 2.89, 5.48, 2.89, 0, [[0.05, 1.15, "stair"]]],
     ],
     [ // first floor
-      [0, 0.07, 8.2, 0.07, 1, []], [8.2, 0.07, 8.2, 5.2, 1, []], [8.2, 5.2, 4.82, 5.2, 1, [[0.51, 3.04, "win"]]], [4.82, 5.2, 4.82, 7.0, 1, []],
-      [4.82, 7.0, 0.07, 7.0, 1, [[1.5, 3.77, "win"]]], [0.07, 7.0, 0.07, 0.07, 1, [[3.53, 4.37, "win"], [5.64, 6.17, "win"]]],
+      [0, 0.07, 8.2, 0.07, 1, []], [8.2, 0.07, 8.2, 5.2, 1, []], [8.2, 5.2, 4.82, 5.2, 1, [[0.575, 2.975, "win", 1.2, 2.1]]], [4.82, 5.2, 4.82, 7.0, 1, []],
+      [4.82, 7.0, 0.07, 7.0, 1, [[1.535, 3.735, "win", 0.6, 2.1]]], [0.07, 7.0, 0.07, 0.07, 1, [[3.6, 4.3, "win", 1.4, 2.1], [5.64, 6.17, "win"]]],
       [0.07, 2.55, 2.55, 2.55, 0, []], [2.55, 0.07, 2.55, 2.55, 0, [[0.45, 1.3, "door"]]], [2.55, 1.6, 3.6, 1.6, 0, [[0.13, 0.92, "door"]]],
       [3.6, 1.6, 3.6, 7.0, 0, [[3.7, 5.3, "door"]]], [4.82, 0.07, 4.82, 5.2, 0, [[0.15, 1.0, "door"]]], [3.6, 5.2, 4.82, 5.2, 0, []],
     ],
@@ -466,11 +467,11 @@ const HOUSE = (() => {
         m.material = [PAINTM, PAINTM, CAPM, CAPM, pos, neg]; uvWall(m.geometry, L2, H2, t, y0);
         if (y0 === 0 && plan) (ext ? [inPos ? 1 : -1] : [1, -1]).forEach((sd) => { const sk = box(L2 * S, 0.08 * S, 0.012 * S, "#fff", 0, 0, 0, { mat: SKIRTM }); sk.position.set(m.position.x + nx * sd * (t / 2 + 0.006) * S, 0.04 * S, m.position.z + nz * sd * (t / 2 + 0.006) * S); sk.rotation.y = ang; floors[f].add(sk); }); };
       let s = 0; const cuts = open.slice().sort((a, b) => a[0] - b[0]);
-      for (const [o0, o1, kind] of cuts) {
+      for (const [o0, o1, kind, sill0 = 0.9, head = 2.1] of cuts) {
         seg(s, o0, 0, WALL_H, col);
         const mx = x1 + ux * (o0 + o1) / 2, mz = z1 + uz * (o0 + o1) / 2, R = roomOf(f, mx + nx * 0.4, mz + nz * 0.4) || roomOf(f, mx - nx * 0.4, mz - nz * 0.4);
         const glass = (R && mats.glass[R.id]) || mats.glass._;
-        if (kind === "win") { seg(o0, o1, 0, Math.min(0.9, WALL_H), col); seg(o0, o1, 0.9, 0.97, "#f4f1e8"); if (!cut) { seg(o0, o1, 2.1, WALL_H, col); const gl = seg(o0, o1, 0.97, 2.1, "#ffffff"); gl.material = glass; gl.castShadow = false; } }
+        if (kind === "win") { const sill = cut ? Math.min(sill0, 0.9) : sill0; /* the cut-away plan keeps a high window visible */ seg(o0, o1, 0, Math.min(sill, WALL_H), col); seg(o0, o1, sill, sill + 0.07, "#f4f1e8"); if (!cut) { seg(o0, o1, head, WALL_H, col); const gl = seg(o0, o1, sill + 0.07, head, "#ffffff"); gl.material = glass; gl.castShadow = false; } }
         else if (kind === "glass") { if (!cut) { seg(o0, o1, 2.3, WALL_H, col); const gl = seg(o0, o1, 0.02, 2.3, "#ffffff"); gl.material = glass; gl.castShadow = false; for (let q = o0; q <= o1 + 0.01; q += (o1 - o0) / 3) seg(q - 0.03, q + 0.03, 0, 2.3, "#3f454c"); } else seg(o0, o1, 0, 0.05, "#3f454c"); }
         else if (kind === "stair") seg(o0, o1, 0, 1.45, col); // the laundry wall stops beneath the stair instead of running through it
         else if (kind === "door") { if (!cut) seg(o0, o1, 2.1, WALL_H, col); if (ext && !cut) seg(o0, o1, 0, 2.1, "#76593b", { wood: true }); }

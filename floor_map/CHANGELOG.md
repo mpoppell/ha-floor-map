@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.6
+
+- Upstairs windows follow your measurements: the bedroom window is 2.40 × 0.90 m and sits higher in the wall, the spare room's front window is 2.20 × 1.50 m and its side window 0.70 × 0.70 m. Each window can now have its own sill and head height.
+
 ## 1.3.5
 
 - Rooms follow your measurements: the garage is 6.00 m deep with its door set back under the upstairs, the laundry is 1.76 m front to back (so the lounge is 4.10 m from the front wall), and the spare room has its built-in cupboard.
